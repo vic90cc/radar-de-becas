@@ -4,15 +4,16 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="color-scheme" content="light dark" />
-    <meta name="description" content="Radar de becas: calculadora de fecha de pago por letra de tu CURP, calendario oficial diciembre 2026, montos y alertas de Becas Benito Juárez, Jóvenes Escribiendo el Futuro y Gertrudis Bocanegra." />
+    <meta name="description" content="Radar de becas: calculadora de fecha de pago por letra de tu CURP, calendario oficial diciembre 2026, montos, guías y checklist para Becas Benito Juárez, Jóvenes Escribiendo el Futuro y Gertrudis Bocanegra." />
     <link rel="icon" href="data:," />
-    <title>Radar de becas</title>
+    <title>Radar de becas — ¿Cuándo cae tu beca? Calendario y calculadora</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700;800;900&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
     <style>
-      button, [role="button"], select, summary, input:not([type="checkbox"], [type="radio"]) { min-height: 2.25rem; }
-      body { padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)); }
+      button, [role="button"], select, summary { min-height: 2.25rem; }
+      body { padding-bottom: calc(76px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px))); }
+      @media (min-width: 761px){ body{ padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)); } }
 
       :root {
         --bg: #f2f6f4;
@@ -29,6 +30,8 @@
         --accent-soft: #fdf0d3;
         --danger: #b3372a;
         --danger-soft: #fbe7e3;
+        --ad-bg: #f8faf9;
+        --ad-line: #cbd8d1;
         --radius: 18px;
         --shadow: 0 10px 30px rgba(8, 60, 44, .10);
       }
@@ -48,6 +51,8 @@
           --accent-soft: #3a2c10;
           --danger: #ff9a8a;
           --danger-soft: #3d1d17;
+          --ad-bg: #0f231a;
+          --ad-line: #2a4a3a;
           --shadow: 0 10px 30px rgba(0,0,0,.35);
         }
       }
@@ -58,13 +63,19 @@
         background: var(--bg);
         color: var(--ink);
         font-family: "Manrope", system-ui, -apple-system, "Segoe UI", sans-serif;
-        line-height: 1.55;
+        line-height: 1.6;
         -webkit-font-smoothing: antialiased;
       }
       h1, h2, h3 { font-family: "Archivo", "Manrope", sans-serif; line-height: 1.12; margin: 0; letter-spacing: -.01em; }
       p { margin: 0; }
       a { color: var(--brand); font-weight: 700; }
       .wrap { max-width: 1060px; margin: 0 auto; padding: 0 20px; }
+      .btn {
+        font: inherit; font-weight: 800; cursor: pointer; border: none; border-radius: 12px;
+        padding: 12px 20px; min-height: 48px; display: inline-flex; align-items: center; gap: 8px; text-decoration: none;
+      }
+      .btn-primary { background: var(--brand); color: #fff; }
+      @media (prefers-color-scheme: dark) { .btn-primary { color: #08130e; } }
 
       /* ---------- Hero ---------- */
       .hero {
@@ -91,10 +102,9 @@
         color: #fff; font-size: .8rem; font-weight: 700;
         padding: 6px 12px; border-radius: 999px;
       }
-      .badge-indep svg { flex: none; }
-      .hero h1 { font-size: clamp(2.1rem, 6vw, 3.4rem); font-weight: 900; max-width: 15ch; margin-top: 18px; }
+      .hero h1 { font-size: clamp(2.2rem, 6vw, 3.5rem); font-weight: 900; max-width: 16ch; margin-top: 18px; }
       .hero h1 .hl { color: var(--accent); }
-      .hero .sub { margin-top: 14px; font-size: clamp(1rem, 2.6vw, 1.15rem); max-width: 56ch; color: #dcefe4; }
+      .hero .sub { margin-top: 14px; font-size: clamp(1rem, 2.6vw, 1.15rem); max-width: 58ch; color: #dcefe4; }
       .hero-meta { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 22px; }
       .hero-meta span {
         background: rgba(0,0,0,.18); border-radius: 999px; padding: 7px 13px;
@@ -112,24 +122,65 @@
       .today-banner p { font-size: .9rem; color: var(--ink-soft); }
       .hero-cta { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 24px; align-items: center; }
       .btn-hero-primary { background: var(--accent); color: #241a02; box-shadow: 0 10px 24px rgba(0,0,0,.25); font-size: 1rem; }
-      .btn-hero-primary:hover { filter: brightness(1.05); }
       .btn-hero-ghost { background: rgba(255,255,255,.14); color: #fff; border: 1.5px solid rgba(255,255,255,.45); font-size: 1rem; }
-      .btn-hero-ghost:hover { background: rgba(255,255,255,.22); }
-      .hero-cta-note { margin-top: 10px; font-size: .85rem; color: #cfe9da; font-weight: 600; }
-      .calc-result .result-cta { display: inline-flex; margin-top: 14px; }
+      .quick-nav { display:flex; flex-wrap:wrap; gap:8px; margin-top:16px; }
+      .quick-nav a { color:#fff; background:rgba(255,255,255,.12); border:1px solid rgba(255,255,255,.25); text-decoration:none; font-size:.85rem; font-weight:700; padding:7px 12px; border-radius:999px; }
       @media (prefers-color-scheme: dark) { .today-banner p { color: #a9c2b5; } }
+
+      /* ---------- Ad slots ---------- */
+      .ad-slot {
+        background: var(--ad-bg);
+        border: 1.5px dashed var(--ad-line);
+        border-radius: 14px;
+        color: var(--ink-soft);
+        text-align: center;
+        display: flex; flex-direction: column; align-items: center; justify-content: center;
+        gap: 4px;
+        overflow: hidden;
+        position: relative;
+      }
+      .ad-slot .ad-label {
+        font-size: .68rem; font-weight: 800; letter-spacing: .14em; text-transform: uppercase;
+        color: var(--ink-soft); opacity: .85;
+      }
+      .ad-slot .ad-size { font-family: "Archivo", sans-serif; font-weight: 800; font-size: .95rem; color: var(--ink); }
+      .ad-slot .ad-hint { font-size: .82rem; max-width: 52ch; line-height: 1.4; padding: 0 14px; }
+      .ad-slot .ad-hint code { background: var(--surface-2); padding: 1px 5px; border-radius: 5px; font-size: .78rem; }
+      .ad-leaderboard { min-height: 110px; margin: 18px auto 0; max-width: 970px; }
+      .ad-incontent { min-height: 280px; margin: 26px 0 6px; }
+      .ad-infeed { min-height: 250px; margin: 26px 0 6px; }
+      .ad-inarticle { min-height: 250px; margin: 26px 0 6px; }
+      .ad-sidebar { min-height: 600px; }
+      @media (max-width: 900px){ .ad-sidebar{ min-height: 250px; } }
+      .content-with-sidebar { display:grid; grid-template-columns: 1fr 300px; gap: 20px; align-items:start; }
+      @media (max-width: 900px){ .content-with-sidebar{ grid-template-columns: 1fr; } }
+      .sticky-anchor {
+        position: fixed; left: 0; right: 0; bottom: 0; z-index: 50;
+        background: var(--surface); border-top: 1px solid var(--line);
+        padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px));
+        box-shadow: 0 -6px 20px rgba(0,0,0,.08);
+        display: none;
+      }
+      @media (max-width: 760px){ .sticky-anchor{ display:block; } }
+      .sticky-anchor-inner {
+        min-height: 60px; display:flex; align-items:center; justify-content:center; gap:8px;
+        font-size:.78rem; color: var(--ink-soft); text-align:center; padding: 6px 12px;
+        border-top: 3px solid var(--accent);
+      }
+      .sticky-anchor-inner strong{ color: var(--ink); font-size:.82rem; letter-spacing:.08em; text-transform:uppercase; }
 
       /* ---------- Sections ---------- */
       section { padding: 46px 0 6px; }
-      .sec-head { max-width: 640px; margin-bottom: 22px; }
+      .sec-head { max-width: 680px; margin-bottom: 22px; }
       .sec-head h2 { font-size: clamp(1.5rem, 4vw, 2rem); font-weight: 800; }
       .sec-head p { margin-top: 8px; color: var(--ink-soft); }
+      .sec-head .kicker { font-size:.78rem; font-weight:800; letter-spacing:.08em; text-transform:uppercase; color: var(--brand); margin-bottom:6px; }
 
       /* ---------- Calculator ---------- */
       .calc {
         background: var(--surface); border: 1px solid var(--line);
         border-radius: var(--radius); box-shadow: var(--shadow);
-        padding: 26px; margin-top: -34px; position: relative; z-index: 2;
+        padding: 26px; margin-top: 22px; position: relative; z-index: 2;
       }
       .calc h2 { font-size: 1.45rem; font-weight: 800; display: flex; align-items: center; gap: 10px; }
       .calc .lead { color: var(--ink-soft); margin-top: 6px; font-size: .95rem; }
@@ -163,6 +214,8 @@
       .calc-result .r-big { font-family: "Archivo", sans-serif; font-size: clamp(1.3rem, 4vw, 1.7rem); font-weight: 900; }
       .calc-result p { margin-top: 6px; font-size: .95rem; }
       .calc-result .r-note { font-size: .85rem; color: var(--ink-soft); margin-top: 10px; }
+      .calc-result .r-actions { display:flex; flex-wrap:wrap; gap:8px; margin-top:14px; }
+      .calc-result .r-actions a { font-size:.9rem; }
 
       /* ---------- Calendar ---------- */
       .cal-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
@@ -189,7 +242,7 @@
       .amount-card .amt { font-family: "Archivo", sans-serif; font-size: 2rem; font-weight: 900; color: var(--brand); margin-top: 6px; }
       .amount-card p { font-size: .88rem; color: var(--ink-soft); margin-top: 4px; }
 
-      /* ---------- Guides ---------- */
+      /* ---------- Guides & long content ---------- */
       .guides { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
       .guide { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 20px; }
       .guide .g-icon {
@@ -197,9 +250,33 @@
         display: flex; align-items: center; justify-content: center; color: var(--brand); margin-bottom: 12px;
       }
       .guide h3 { font-size: 1.05rem; font-weight: 800; }
-      .guide ol { margin: 12px 0 0; padding-left: 20px; font-size: .92rem; color: var(--ink-soft); }
-      .guide ol li { margin-bottom: 7px; }
-      .guide ol li strong { color: var(--ink); }
+      .guide ol, .guide ul { margin: 12px 0 0; padding-left: 20px; font-size: .92rem; color: var(--ink-soft); }
+      .guide ol li, .guide ul li { margin-bottom: 7px; }
+      .guide ol li strong, .guide ul li strong { color: var(--ink); }
+
+      .article-card { background: var(--surface); border:1px solid var(--line); border-radius: var(--radius); padding: 26px; }
+      .article-card h3 { font-size:1.25rem; font-weight:800; margin-bottom:10px; }
+      .article-card h4 { font-size:1rem; font-weight:800; margin:18px 0 6px; }
+      .article-card p { color: var(--ink-soft); font-size:.96rem; margin-top:8px; }
+      .article-card p strong { color: var(--ink); }
+      .article-card ul, .article-card ol { color: var(--ink-soft); font-size:.95rem; padding-left:20px; margin:10px 0 0; }
+      .article-card li { margin-bottom:7px; }
+      .article-card li strong { color: var(--ink); }
+      .two-col { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+      @media (max-width:760px){ .two-col{ grid-template-columns:1fr; } }
+
+      .checklist { list-style:none; padding:0; margin:14px 0 0; display:grid; gap:10px; }
+      .checklist li { display:flex; gap:12px; align-items:flex-start; background: var(--surface-2); border:1px solid var(--line); border-radius:12px; padding:13px 14px; font-size:.94rem; }
+      .checklist .box { width:22px; height:22px; flex:none; border-radius:6px; border:2px solid var(--brand); background: var(--surface); margin-top:1px; position:relative; }
+      .checklist li strong { display:block; }
+
+      .timeline { display:grid; gap:0; margin-top:16px; border:1px solid var(--line); border-radius:14px; overflow:hidden; }
+      .timeline-row { display:grid; grid-template-columns: 150px 1fr; gap:0; background:var(--surface); }
+      .timeline-row + .timeline-row { border-top:1px solid var(--line); }
+      .timeline-row .t-date { background: var(--surface-2); padding:14px; font-weight:800; font-size:.9rem; border-right:1px solid var(--line); }
+      .timeline-row .t-desc { padding:14px; font-size:.93rem; color: var(--ink-soft); }
+      .timeline-row .t-desc strong { color: var(--ink); }
+      @media (max-width:600px){ .timeline-row{ grid-template-columns:1fr; } .timeline-row .t-date{ border-right:none; border-bottom:1px solid var(--line); } }
 
       /* ---------- Fraud ---------- */
       .fraud {
@@ -214,53 +291,6 @@
         margin-top: 16px; background: var(--surface); border-radius: 12px; padding: 14px 16px; font-size: .93rem;
       }
 
-      /* ---------- Signup ---------- */
-      #alertas { padding-top: 28px; }
-      .signup {
-        background: var(--surface); border: 2px solid var(--brand); border-radius: var(--radius);
-        box-shadow: var(--shadow); padding: 26px;
-      }
-      .signup-badge {
-        display: inline-flex; align-items: center; gap: 6px; background: var(--accent); color: #241a02;
-        font-size: .75rem; font-weight: 800; letter-spacing: .04em; text-transform: uppercase;
-        padding: 4px 10px; border-radius: 999px; margin-bottom: 12px;
-      }
-      .signup h2 { font-size: 1.45rem; font-weight: 800; display: flex; align-items: center; gap: 10px; }
-      .signup .lead { color: var(--ink-soft); margin-top: 6px; font-size: .95rem; max-width: 62ch; }
-      .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 20px; }
-      .field label { display: block; font-weight: 700; font-size: .88rem; margin-bottom: 6px; }
-      .field input, .field select {
-        width: 100%; font: inherit; padding: 10px 12px; min-height: 44px;
-        border: 1.5px solid var(--line); border-radius: 11px;
-        background: var(--surface); color: var(--ink);
-      }
-      .field input:focus, .field select:focus { outline: 3px solid var(--accent); outline-offset: 1px; border-color: var(--brand); }
-      .field .hint { font-size: .78rem; color: var(--ink-soft); margin-top: 4px; }
-      .privacy-note {
-        margin-top: 16px; font-size: .87rem; background: var(--brand-soft);
-        border-radius: 11px; padding: 12px 14px; display: flex; gap: 10px; align-items: flex-start;
-      }
-      .privacy-note svg { flex: none; margin-top: 2px; color: var(--brand); }
-      .btn {
-        font: inherit; font-weight: 800; cursor: pointer; border: none; border-radius: 12px;
-        padding: 12px 20px; min-height: 48px; display: inline-flex; align-items: center; gap: 8px; text-decoration: none;
-      }
-      .btn-primary { background: var(--brand); color: #fff; }
-      @media (prefers-color-scheme: dark) { .btn-primary { color: #08130e; } }
-      .btn-ghost { background: var(--surface-2); color: var(--ink); border: 1.5px solid var(--line); }
-      .btn-wa { background: #1faa55; color: #fff; }
-      .signup-actions { margin-top: 18px; display: flex; flex-wrap: wrap; gap: 10px; }
-      .reg-output { display: none; margin-top: 20px; }
-      .reg-output.show { display: block; }
-      .reg-output textarea {
-        width: 100%; font: inherit; font-size: .92rem; padding: 12px; border-radius: 11px;
-        border: 1.5px solid var(--line); background: var(--surface-2); color: var(--ink); min-height: 120px;
-      }
-      .copy-ok { font-size: .85rem; font-weight: 700; color: var(--brand); display: none; margin-top: 8px; }
-      .copy-ok.show { display: block; }
-      .form-error { display: none; margin-top: 12px; font-size: .9rem; font-weight: 700; color: var(--danger); }
-      .form-error.show { display: block; }
-
       /* ---------- FAQ / footer ---------- */
       .faq details {
         background: var(--surface); border: 1px solid var(--line); border-radius: 12px;
@@ -268,16 +298,25 @@
       }
       .faq summary { font-weight: 800; cursor: pointer; padding: 10px 0; min-height: 44px; display: flex; align-items: center; }
       .faq details p { padding: 0 0 14px; color: var(--ink-soft); font-size: .94rem; }
-      footer { margin-top: 52px; background: var(--bg-soft); border-top: 1px solid var(--line); padding: 30px 0 40px; }
+      .related-grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+      @media (max-width:760px){ .related-grid{ grid-template-columns:1fr; } }
+      .related-card { background:var(--surface); border:1px solid var(--line); border-radius:12px; padding:16px; text-decoration:none; color:var(--ink); display:block; }
+      .related-card span { font-size:.78rem; font-weight:800; letter-spacing:.06em; text-transform:uppercase; color:var(--brand); }
+      .related-card strong { display:block; margin-top:4px; font-size:.98rem; line-height:1.35; }
+      .related-card p { font-size:.88rem; color:var(--ink-soft); margin-top:4px; font-weight:400; }
+
+      footer { margin-top: 52px; background: var(--bg-soft); border-top: 1px solid var(--line); padding: 30px 0 90px; }
+      @media (min-width:761px){ footer{ padding-bottom:40px; } }
       footer p { font-size: .87rem; color: var(--ink-soft); max-width: 72ch; }
       footer p + p { margin-top: 10px; }
       footer .src { font-size: .85rem; }
 
       @media (max-width: 760px) {
         .beca-options, .cal-grid, .amounts, .guides { grid-template-columns: 1fr; }
-        .form-grid, .fraud-grid { grid-template-columns: 1fr; }
-        .calc, .signup { padding: 20px; }
+        .fraud-grid { grid-template-columns: 1fr; }
+        .calc { padding: 20px; }
         .hero { padding: 34px 0 52px; }
+        .article-card { padding:20px; }
       }
     </style>
   </head>
@@ -291,22 +330,25 @@
           Servicio informativo independiente · No es una página del gobierno
         </span>
         <h1>¿Cuándo cae <span class="hl">tu beca</span>?</h1>
-        <p class="sub">Consulta tu fecha de depósito del bimestre <strong>noviembre–diciembre 2026</strong> según la primera letra de tu CURP, revisa los montos vigentes y activa alertas para el próximo pago y las próximas convocatorias.</p>
+        <p class="sub">Consulta en 10 segundos tu fecha de depósito del bimestre <strong>noviembre–diciembre 2026</strong> según la primera letra de tu CURP. Sin registro, sin descargar nada: solo elige tu beca y tu letra.</p>
         <div class="hero-meta">
           <span>
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
             Pagos del 7 al 14 de diciembre
           </span>
-          <span>Becas Benito Juárez · Jóvenes Escribiendo el Futuro · Gertrudis Bocanegra</span>
+          <span>Benito Juárez · Jóvenes Escribiendo el Futuro · Gertrudis Bocanegra</span>
         </div>
         <div class="hero-cta">
-          <a href="#alertas" class="btn btn-hero-primary">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>
-            Quiero recibir alertas gratis
-          </a>
-          <a href="#calculadora" class="btn btn-hero-ghost">Calcular mi día de pago</a>
+          <a href="#calculadora" class="btn btn-hero-primary">Calcular mi día de pago →</a>
+          <a href="#calendario" class="btn btn-hero-ghost">Ver calendario completo</a>
         </div>
-        <p class="hero-cta-note">Gratis · Solo avisos de pagos y convocatorias · Sin CURP, contraseñas ni datos bancarios</p>
+        <nav class="quick-nav" aria-label="Ir a una sección">
+          <a href="#montos">Montos 2026</a>
+          <a href="#guias">Guías paso a paso</a>
+          <a href="#proximo-ciclo">Próximo ciclo</a>
+          <a href="#checklist">Checklist para cobrar</a>
+          <a href="#faq">Preguntas frecuentes</a>
+        </nav>
         <div class="today-banner" role="status">
           <span class="dot" aria-hidden="true"></span>
           <div>
@@ -318,6 +360,13 @@
     </header>
 
     <main class="wrap">
+
+      <!-- AD: Leaderboard below hero — highest viewability without blocking the tool -->
+      <div class="ad-slot ad-leaderboard" role="complementary" aria-label="Publicidad">
+        <span class="ad-label">Publicidad</span>
+        <span class="ad-size">Leaderboard · 728×90 / 970×90 · Responsive</span>
+        <span class="ad-hint">Espacio para tu red publicitaria. Pega aquí el código de AdSense, Ezoic, Mediavine Journey u otra red. Ubicación recomendada por páginas de alto tráfico: justo debajo del hero, antes de la herramienta principal.</span>
+      </div>
 
       <!-- ============ CALCULATOR ============ -->
       <div class="calc" id="calculadora">
@@ -353,79 +402,25 @@
           <div class="r-big" id="resultBig"></div>
           <p id="resultDetail"></p>
           <p class="r-note">El depósito se hace en tu tarjeta del Banco del Bienestar y puede verse reflejado en cualquier momento del día asignado. Verifica tu saldo en la app del Banco del Bienestar o en cajeros del banco antes de acudir a ventanilla.</p>
-          <a href="#alertas" class="btn btn-primary result-cta">Avísame del próximo pago y convocatorias</a>
+          <div class="r-actions">
+            <a href="#checklist" class="btn btn-primary">Ver checklist para cobrar sin filas</a>
+            <a href="#no-cayo" class="btn" style="background:var(--surface); border:1.5px solid var(--line); color:var(--ink);">¿No cayó? Qué hacer →</a>
+          </div>
         </div>
       </div>
 
-      <!-- ============ SIGNUP ============ -->
-      <section id="alertas">
-        <div class="signup">
-          <span class="signup-badge">Registro gratuito · 1 minuto</span>
-          <h2>
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>
-            Recibe alertas de pagos y convocatorias
-          </h2>
-          <p class="lead">Déjanos tus datos y te avisaremos cuando se publique el próximo calendario de pagos, cuando abra un registro o cuando haya un cambio oficial en tu beca. Sin spam: solo avisos de becas.</p>
-
-          <form id="alertForm" novalidate>
-            <div class="form-grid">
-              <div class="field">
-                <label for="fName">Tu nombre o apodo</label>
-                <input id="fName" name="nombre" type="text" autocomplete="name" placeholder="Ej. Ana" />
-                <p class="hint">Solo tu primer nombre es suficiente.</p>
-              </div>
-              <div class="field">
-                <label for="fBeca">¿Qué beca sigues?</label>
-                <select id="fBeca" name="beca">
-                  <option value="Benito Juárez (media superior)">Benito Juárez — media superior</option>
-                  <option value="Jóvenes Escribiendo el Futuro (superior)">Jóvenes Escribiendo el Futuro — superior</option>
-                  <option value="Gertrudis Bocanegra">Gertrudis Bocanegra</option>
-                  <option value="Básica / Rita Cetina">Básica / Rita Cetina</option>
-                  <option value="Aún no tengo beca, quiero registrarme">Aún no tengo beca, quiero registrarme</option>
-                </select>
-              </div>
-              <div class="field">
-                <label for="fEstado">Tu estado</label>
-                <select id="fEstado" name="estado">
-                  <option value="">Selecciona tu estado…</option>
-                </select>
-              </div>
-              <div class="field">
-                <label for="fContact">WhatsApp o correo para avisarte</label>
-                <input id="fContact" name="contacto" type="text" inputmode="email" autocomplete="email" placeholder="Ej. 55 1234 5678 o correo@ejemplo.com" />
-                <p class="hint">Solo se usa para enviarte las alertas de tu beca.</p>
-              </div>
-            </div>
-
-            <div class="privacy-note">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></svg>
-              <span><strong>Tu seguridad primero:</strong> en este registro <strong>no</strong> pedimos CURP, contraseñas, NIP ni datos de tu tarjeta. Si alguna página te los pide a nombre de las becas, ciérrala: es fraude.</span>
-            </div>
-
-            <p class="form-error" id="formError">Falta tu estado o tu WhatsApp/correo. Revisa esos dos campos para preparar tu registro.</p>
-
-            <div class="signup-actions">
-              <button type="submit" class="btn btn-primary">Preparar mi registro de alertas</button>
-            </div>
-
-            <div class="reg-output" id="regOutput">
-              <label for="regText" style="font-weight:700; font-size:.88rem; display:block; margin-bottom:6px;">Tu registro está listo. Envíalo para activar tus alertas:</label>
-              <textarea id="regText" readonly></textarea>
-              <div class="signup-actions">
-                <a class="btn btn-wa" id="waSend" href="#" target="_blank" rel="noopener">Enviar por WhatsApp</a>
-                <a class="btn btn-ghost" id="mailSend" href="#">Enviar por correo</a>
-                <button type="button" class="btn btn-ghost" id="copyReg">Copiar registro</button>
-              </div>
-              <p class="copy-ok" id="copyOk">Registro copiado. Pégalo en WhatsApp o en tu correo para enviarlo.</p>
-            </div>
-          </form>
-        </div>
-      </section>
+      <!-- AD: In-content after calculator — user just got value, high attention -->
+      <div class="ad-slot ad-incontent" role="complementary" aria-label="Publicidad">
+        <span class="ad-label">Publicidad</span>
+        <span class="ad-size">In-content · 300×250 / 336×280 · Responsive</span>
+        <span class="ad-hint">El formato que más paga en páginas de utilidad: rectángulo dentro del contenido, justo después de que el usuario obtuvo su resultado. Pega aquí el bloque <code>in-article</code> o <code>multiplex</code> de tu red.</span>
+      </div>
 
       <!-- ============ CALENDAR ============ -->
       <section id="calendario">
         <div class="sec-head">
-          <h2>Calendario oficial · Diciembre 2026</h2>
+          <p class="kicker">Calendario oficial</p>
+          <h2>Calendario de pagos · Diciembre 2026</h2>
           <p>Bimestre noviembre–diciembre 2026, para beneficiarios de continuidad de media superior y superior. Los depósitos se dispersan por la primera letra de la CURP.</p>
         </div>
         <div class="cal-grid" id="calGrid"></div>
@@ -435,7 +430,8 @@
       <!-- ============ AMOUNTS ============ -->
       <section id="montos">
         <div class="sec-head">
-          <h2>Montos vigentes por bimestre</h2>
+          <p class="kicker">Montos vigentes</p>
+          <h2>¿Cuánto depositan por bimestre?</h2>
           <p>Sin cambios respecto a bimestres anteriores, según la información oficial difundida para este periodo de pagos.</p>
         </div>
         <div class="amounts">
@@ -457,51 +453,134 @@
         </div>
       </section>
 
+      <!-- AD: In-feed between amounts and guides -->
+      <div class="ad-slot ad-infeed" role="complementary" aria-label="Publicidad">
+        <span class="ad-label">Publicidad</span>
+        <span class="ad-size">In-feed · Nativo / Display responsive</span>
+        <span class="ad-hint">Anuncio nativo entre secciones. En páginas top este espacio captura a quien sigue bajando para leer las guías, sin interrumpir la lectura. Ideal para <code>in-feed</code> de AdSense.</span>
+      </div>
+
       <!-- ============ GUIDES ============ -->
       <section id="guias">
         <div class="sec-head">
-          <h2>Guías rápidas</h2>
+          <p class="kicker">Guías paso a paso</p>
+          <h2>Guías rápidas para no perder tu pago</h2>
           <p>Los trámites se hacen únicamente en los portales oficiales que terminan en <strong>gob.mx</strong> y siempre son gratuitos.</p>
         </div>
-        <div class="guides">
-          <article class="guide">
-            <div class="g-icon">
-              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+        <div class="content-with-sidebar">
+          <div>
+            <div class="guides" style="grid-template-columns:1fr;">
+              <article class="guide">
+                <div class="g-icon">
+                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+                </div>
+                <h3>Consultar tu estatus</h3>
+                <ol>
+                  <li>Entra al <strong>Buscador de Becas Bienestar</strong> escribiendo tú mismo la dirección: buscador.becasbenitojuarez.gob.mx</li>
+                  <li>Si te registraste en la convocatoria reciente, consulta con el <strong>folio de 22 dígitos</strong> de tu comprobante de registro.</li>
+                  <li>Revisa tu resultado: <strong>Activo, En revisión, Registrado, Rechazado o Sin datos</strong>.</li>
+                  <li>Si ya eres beneficiario, en la sección de becas emitidas verás cada pago con su fecha y monto.</li>
+                </ol>
+              </article>
+              <article class="guide" id="no-cayo">
+                <div class="g-icon">
+                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
+                </div>
+                <h3>¿No cayó tu pago?</h3>
+                <ol>
+                  <li><strong>Confirma tu día:</strong> usa la calculadora de arriba; el depósito puede llegar en el transcurso del día, no a una hora fija.</li>
+                  <li><strong>Revisa tu saldo</strong> en la app del Banco del Bienestar o llama al <strong>800 900 2000</strong> con tu tarjeta a la mano.</li>
+                  <li><strong>Checa tu estatus</strong> en el Buscador: si apareces activo, el pago sigue en proceso de dispersión.</li>
+                  <li>Si pasaron varios días, pide orientación al <strong>55 1162 0300</strong> (lun–vie 8:00–22:00, sáb 9:00–14:00) o al <strong>079</strong>, disponible todos los días, las 24 horas.</li>
+                  <li><strong>Nunca pagues a un “gestor”</strong> para “liberar” tu beca: es fraude.</li>
+                </ol>
+              </article>
+              <article class="guide">
+                <div class="g-icon">
+                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                </div>
+                <h3>Prepárate para el próximo registro</h3>
+                <ol>
+                  <li>Ten a la mano tu <strong>CURP</strong>, un correo y un celular que sí uses.</li>
+                  <li>Consigue la <strong>Clave de Centro de Trabajo (CCT)</strong> de tu escuela; tu plantel puede dártela.</li>
+                  <li>Digitaliza un <strong>comprobante de domicilio</strong> reciente (PDF, JPG o PNG, máximo 3 MB).</li>
+                  <li>Crea tu cuenta <strong>Llave MX</strong> solo en el portal oficial; los registros se hacen con esa cuenta.</li>
+                  <li>Si eres menor de edad, el registro también pide los datos de tu madre, padre o tutor.</li>
+                </ol>
+              </article>
             </div>
-            <h3>Consultar tu estatus</h3>
-            <ol>
-              <li>Entra al <strong>Buscador de Becas Bienestar</strong> escribiendo tú mismo la dirección: buscador.becasbenitojuarez.gob.mx</li>
-              <li>Si te registraste en la convocatoria reciente, consulta con el <strong>folio de 22 dígitos</strong> de tu comprobante de registro.</li>
-              <li>Revisa tu resultado: <strong>Activo, En revisión, Registrado, Rechazado o Sin datos</strong>.</li>
-              <li>Si ya eres beneficiario, en la sección de becas emitidas verás cada pago con su fecha y monto.</li>
-            </ol>
-          </article>
-          <article class="guide">
-            <div class="g-icon">
-              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
+          </div>
+          <aside>
+            <!-- AD: Sidebar sticky on desktop, in-feed on mobile -->
+            <div class="ad-slot ad-sidebar" role="complementary" aria-label="Publicidad" style="position:sticky; top:16px;">
+              <span class="ad-label">Publicidad</span>
+              <span class="ad-size">Sidebar · 300×600 / 300×250</span>
+              <span class="ad-hint">Media página fija en escritorio. Es el segundo formato con mejor RPM en sitios de contenido porque se mantiene visible mientras el usuario lee las guías. En móvil se convierte en rectángulo in-feed.</span>
             </div>
-            <h3>¿No cayó tu pago?</h3>
-            <ol>
-              <li><strong>Confirma tu día:</strong> usa la calculadora de arriba; el depósito puede llegar en el transcurso del día, no a una hora fija.</li>
-              <li><strong>Revisa tu saldo</strong> en la app del Banco del Bienestar o llama al <strong>800 900 2000</strong> con tu tarjeta a la mano.</li>
-              <li><strong>Checa tu estatus</strong> en el Buscador: si apareces activo, el pago sigue en proceso de dispersión.</li>
-              <li>Si pasaron varios días, pide orientación al <strong>55 1162 0300</strong> (lun–vie 8:00–22:00, sáb 9:00–14:00) o al <strong>079</strong>, disponible todos los días, las 24 horas.</li>
-              <li><strong>Nunca pagues a un “gestor”</strong> para “liberar” tu beca: es fraude.</li>
-            </ol>
-          </article>
-          <article class="guide">
-            <div class="g-icon">
-              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
-            </div>
-            <h3>Prepárate para el próximo registro</h3>
-            <ol>
-              <li>Ten a la mano tu <strong>CURP</strong>, un correo y un celular que sí uses.</li>
-              <li>Consigue la <strong>Clave de Centro de Trabajo (CCT)</strong> de tu escuela; tu plantel puede dártela.</li>
-              <li>Digitaliza un <strong>comprobante de domicilio</strong> reciente (PDF, JPG o PNG, máximo 3 MB).</li>
-              <li>Crea tu cuenta <strong>Llave MX</strong> solo en el portal oficial; los registros se hacen con esa cuenta.</li>
-              <li>Si eres menor de edad, el registro también pide los datos de tu madre, padre o tutor.</li>
-            </ol>
-          </article>
+          </aside>
+        </div>
+      </section>
+
+      <!-- ============ NEXT CYCLE ============ -->
+      <section id="proximo-ciclo">
+        <div class="sec-head">
+          <p class="kicker">Lo que sigue</p>
+          <h2>Próximo ciclo de pagos: qué esperar después de diciembre</h2>
+          <p>Entender el ritmo de los pagos te ayuda a no caer en rumores. Así funciona el ciclo normal de las Becas Benito Juárez y Jóvenes Escribiendo el Futuro.</p>
+        </div>
+        <div class="article-card">
+          <h3>El patrón de cada bimestre</h3>
+          <p>Los apoyos se pagan <strong>por bimestre vencido</strong> y la Coordinación publica un calendario por letra de CURP unos días antes de iniciar la dispersión. No hay una hora exacta de depósito: el dinero puede reflejarse en la mañana, tarde o noche del día asignado.</p>
+          <div class="timeline">
+            <div class="timeline-row"><div class="t-date">1. Publicación</div><div class="t-desc"><strong>Se anuncia el calendario oficial</strong> en gob.mx y en las redes verificadas de la Coordinación. Cualquier otra fecha que circule antes es rumor.</div></div>
+            <div class="timeline-row"><div class="t-date">2. Dispersión</div><div class="t-desc"><strong>6 días hábiles aprox.</strong> de depósitos escalonados por letra, de la A a la Z. Fines de semana normalmente no hay dispersión.</div></div>
+            <div class="timeline-row"><div class="t-date">3. Verificación</div><div class="t-desc"><strong>Revisa saldo y estatus.</strong> Si apareces activo y tu día ya pasó, espera 48–72 h antes de reportarlo: la dispersión puede tardar en reflejarse.</div></div>
+            <div class="timeline-row"><div class="t-date">4. Siguiente bimestre</div><div class="t-desc"><strong>El ciclo se repite.</strong> Guarda esta página: actualizaremos el calendario y la calculadora en cuanto se publique el siguiente periodo oficial.</div></div>
+          </div>
+          <h4>¿Cuándo sería el siguiente pago?</h4>
+          <p>La Coordinación <strong>aún no ha publicado</strong> el calendario del próximo bimestre a la fecha de actualización de esta página (9 de diciembre de 2026). Cuando se publique, lo verás aquí con las mismas letras y montos vigentes. No confíes en capturas sin fecha ni en mensajes que te pidan dinero para “adelantar” tu pago.</p>
+          <h4>Qué puedes hacer mientras tanto</h4>
+          <ul>
+            <li><strong>Verifica que tu tarjeta siga vigente</strong> y que no esté bloqueada por NIP incorrecto.</li>
+            <li><strong>Actualiza tu estatus</strong> en el Buscador si cambiaste de escuela o de nivel.</li>
+            <li><strong>Guarda tu folio y comprobantes</strong> en un solo lugar, fuera del celular que usas diario si es posible.</li>
+          </ul>
+        </div>
+      </section>
+
+      <!-- AD: In-article between long content -->
+      <div class="ad-slot ad-inarticle" role="complementary" aria-label="Publicidad">
+        <span class="ad-label">Publicidad</span>
+        <span class="ad-size">In-article · Texto + display fluido</span>
+        <span class="ad-hint">Formato <code>in-article</code> entre contenidos largos. Las páginas que monetizan mejor lo colocan cada 400–600 palabras, nunca pegado a botones ni a la calculadora.</span>
+      </div>
+
+      <!-- ============ CHECKLIST ============ -->
+      <section id="checklist">
+        <div class="sec-head">
+          <p class="kicker">Antes de salir</p>
+          <h2>Checklist: cobra tu beca sin filas ni vueltas</h2>
+          <p>Dos minutos de revisión antes de ir al banco te ahorran la fila más larga del día.</p>
+        </div>
+        <div class="two-col">
+          <div class="article-card">
+            <h3>Antes de salir de casa</h3>
+            <ul class="checklist">
+              <li><span class="box" aria-hidden="true"></span><span><strong>Saldo confirmado</strong> Revisa en la app del Banco del Bienestar que el depósito ya se refleje. Si aún no aparece, no vayas: puede llegar más tarde ese mismo día.</span></li>
+              <li><span class="box" aria-hidden="true"></span><span><strong>Tarjeta y NIP a la mano</strong> Lleva tu tarjeta del Banco del Bienestar y memoriza tu NIP. Nunca lo escribas en la tarjeta ni lo compartas.</span></li>
+              <li><span class="box" aria-hidden="true"></span><span><strong>Identificación</strong> Si vas a ventanilla, lleva una identificación oficial vigente. Para menores, revisa el requisito que indique tu sucursal.</span></li>
+              <li><span class="box" aria-hidden="true"></span><span><strong>Elige cajero antes que ventanilla</strong> Si solo vas a retirar, el cajero del Banco del Bienestar suele ser más rápido que la fila de ventanilla.</span></li>
+            </ul>
+          </div>
+          <div class="article-card">
+            <h3>Ya en el banco o cajero</h3>
+            <ul class="checklist">
+              <li><span class="box" aria-hidden="true"></span><span><strong>Cubre el teclado al teclear tu NIP</strong> Y no aceptes “ayuda” de desconocidos dentro o fuera de la sucursal.</span></li>
+              <li><span class="box" aria-hidden="true"></span><span><strong>Guarda tu comprobante</strong> Toma foto del ticket por si necesitas aclarar un retiro o un cargo.</span></li>
+              <li><span class="box" aria-hidden="true"></span><span><strong>Si el cajero retiene tu tarjeta</strong> No te vayas. Reporta de inmediato al 800 900 2000 desde la misma sucursal.</span></li>
+              <li><span class="box" aria-hidden="true"></span><span><strong>Evita horarios pico</strong> Los primeros días de dispersión y las horas de comida son los más saturados. Temprano o a media tarde suele haber menos fila.</span></li>
+            </ul>
+          </div>
         </div>
       </section>
 
@@ -520,13 +599,29 @@
               <li>Si diste tu NIP o datos de tu tarjeta, llama de inmediato al Banco del Bienestar: <strong>800 900 2000</strong>.</li>
             </ul>
           </div>
-          <div class="never"><strong>Radar de becas nunca te pedirá</strong> tu CURP completa, tu contraseña de Llave MX, tu NIP, el número de tu tarjeta ni datos bancarios. Para avisarte solo necesitamos cómo contactarte y qué beca sigues.</div>
+          <div class="never"><strong>Radar de becas nunca te pedirá</strong> tu CURP completa, tu contraseña de Llave MX, tu NIP, el número de tu tarjeta ni datos bancarios. Esta página no tiene registro ni formularios: solo consulta la calculadora y el calendario.</div>
+        </div>
+      </section>
+
+      <!-- ============ RELATED / MORE GUIDES ============ -->
+      <section id="relacionado">
+        <div class="sec-head">
+          <p class="kicker">Sigue leyendo</p>
+          <h2>Preguntas que todos hacen en días de pago</h2>
+          <p>Respuestas cortas a lo que más se busca cuando empieza la dispersión.</p>
+        </div>
+        <div class="related-grid">
+          <a class="related-card" href="#faq"><span>Saldo</span><strong>¿A qué hora cae el depósito?</strong><p>No hay hora fija. Puede reflejarse en cualquier momento del día de tu letra.</p></a>
+          <a class="related-card" href="#no-cayo"><span>Retrasos</span><strong>Mi letra ya pasó y no cayó, ¿qué hago?</strong><p>Verifica estatus, espera 48–72 h y marca a los números oficiales.</p></a>
+          <a class="related-card" href="#proximo-ciclo"><span>Próximo pago</span><strong>¿Cuándo es el siguiente bimestre?</strong><p>Aún no hay calendario oficial publicado. Aquí lo actualizaremos.</p></a>
+          <a class="related-card" href="#checklist"><span>Cobro</span><strong>¿Cómo evito filas en el Banco del Bienestar?</strong><p>Confirma saldo antes de salir y prefiere cajero sobre ventanilla.</p></a>
         </div>
       </section>
 
       <!-- ============ FAQ ============ -->
       <section id="faq" class="faq">
         <div class="sec-head">
+          <p class="kicker">Dudas frecuentes</p>
           <h2>Preguntas frecuentes</h2>
         </div>
         <details>
@@ -538,16 +633,28 @@
           <p>El calendario oficial se ordena por la <strong>primera letra de la CURP</strong>. En la mayoría de los casos esa letra coincide con la inicial del apellido paterno, por eso ambas formas de decirlo se refieren al mismo día.</p>
         </details>
         <details>
+          <summary>¿A qué hora depositan?</summary>
+          <p>No hay un horario oficial único. La dispersión se hace durante el día asignado y el saldo puede aparecer en distintos momentos según el banco. Por eso la recomendación es revisar la app varias veces ese día, sin acudir a la sucursal hasta confirmar el saldo.</p>
+        </details>
+        <details>
           <summary>¿Radar de becas es del gobierno?</summary>
           <p>No. Es un servicio informativo independiente que resume y explica la información pública oficial, siempre con enlaces a las fuentes. Los trámites, registros y consultas de estatus se hacen únicamente en los portales oficiales de gob.mx.</p>
         </details>
         <details>
-          <summary>¿Las alertas tienen costo?</summary>
-          <p>Las alertas básicas de calendario y convocatorias son gratuitas. La información de becas siempre será pública y gratuita en los canales oficiales; nadie puede cobrarte por el trámite.</p>
-        </details>
-        <details>
           <summary>Soy de nuevo ingreso, ¿también me depositan en diciembre?</summary>
           <p>Este calendario de diciembre es para beneficiarios de continuidad. Si te registraste en la convocatoria reciente, primero debes consultar el resultado de tu solicitud con tu folio y esperar el aviso oficial de entrega de tarjetas del Banco del Bienestar.</p>
+        </details>
+        <details>
+          <summary>¿Qué hago si mi tarjeta está vencida o bloqueada?</summary>
+          <p>Marca al Banco del Bienestar al 800 900 2000 para reportarla y sigue las indicaciones para reposición. No entregues tu tarjeta ni tu NIP a terceros que te ofrezcan “reactivarla”.</p>
+        </details>
+        <details>
+          <summary>¿Puedo cobrar en otro banco?</summary>
+          <p>Puedes retirar en cajeros de otros bancos, pero normalmente cobran comisión. Los cajeros y ventanillas del Banco del Bienestar no cobran comisión por retirar tu beca.</p>
+        </details>
+        <details>
+          <summary>¿Cómo se mantiene esta página si es gratis?</summary>
+          <p>Con publicidad. Los espacios marcados como “Publicidad” son donde se mostrarán los anuncios de la red publicitaria. La información, la calculadora y el calendario son y seguirán siendo gratuitos, sin registro.</p>
         </details>
       </section>
     </main>
@@ -556,12 +663,20 @@
       <div class="wrap">
         <p><strong>Radar de becas</strong> es un servicio informativo independiente. No pertenece al Gobierno de México ni a la Coordinación Nacional de Becas para el Bienestar, no realiza trámites y no cobra por ellos. Verifica siempre cualquier fecha o monto en los canales oficiales antes de tomar una decisión.</p>
         <p class="src">Fuentes oficiales: <a href="https://www.gob.mx/becasbenitojuarez/es/articulos/conoce-todo-sobre-la-beca-universal-de-educacion-media-superior-benito-juarez" target="_blank" rel="noopener">Coordinación Nacional de Becas para el Bienestar — gob.mx</a> · Calendario de pagos noviembre–diciembre 2026 difundido por la Coordinación y publicado el 7 de diciembre de 2026. Información de esta página actualizada al <strong>9 de diciembre de 2026</strong>.</p>
+        <p>Publicidad: esta página se financia con anuncios. Los espacios marcados como “Publicidad” son posiciones reservadas para la red publicitaria del propietario; no son recomendaciones ni contenido editorial.</p>
       </div>
     </footer>
 
+    <!-- AD: Sticky mobile anchor — top-performing mobile format, non-intrusive -->
+    <div class="sticky-anchor" role="complementary" aria-label="Publicidad">
+      <div class="sticky-anchor-inner">
+        <strong>Publicidad</strong>
+        <span>Anchor móvil · 320×50 — Pega aquí tu bloque fijo inferior</span>
+      </div>
+    </div>
+
     <script>
       (function () {
-        // Calendario oficial dic 2026: letra inicial de la CURP -> fecha
         var CALENDAR = [
           { date: "2026-12-07", weekday: "Lunes", label: "Lunes 7 de diciembre", letters: ["A", "B", "C"] },
           { date: "2026-12-08", weekday: "Martes", label: "Martes 8 de diciembre", letters: ["D", "E", "F", "G"] },
@@ -588,7 +703,6 @@
         }
         var TODAY = todayKey();
 
-        // ---- Banner de hoy ----
         var todayTitle = document.getElementById("todayTitle");
         var todayText = document.getElementById("todayText");
         var todayEntry = null;
@@ -607,13 +721,12 @@
           todayText.innerHTML = "La primera dispersión es para las letras <strong>A, B y C</strong>. Usa la calculadora para saber tu día exacto.";
         } else if (TODAY > "2026-12-14") {
           todayTitle.textContent = "El periodo de pagos de diciembre ya terminó";
-          todayText.innerHTML = "La última dispersión fue el lunes 14 de diciembre. Si no recibiste tu depósito, sigue la guía «¿No cayó tu pago?» y regístrate para que te avisemos del próximo calendario.";
+          todayText.innerHTML = "La última dispersión fue el lunes 14 de diciembre. Si no recibiste tu depósito, sigue la guía «¿No cayó tu pago?» más abajo.";
         } else {
           todayTitle.textContent = "Hoy, " + humanToday + " de 2026";
           todayText.innerHTML = "Hoy no hay dispersión programada (fin de semana). La siguiente fecha del calendario aparece resaltada abajo.";
         }
 
-        // ---- Calendario ----
         var calGrid = document.getElementById("calGrid");
         CALENDAR.forEach(function (d) {
           var card = document.createElement("div");
@@ -623,7 +736,6 @@
           calGrid.appendChild(card);
         });
 
-        // ---- Calculadora ----
         var selectedBeca = "benito";
         var selectedLetter = null;
         var becaBtns = document.querySelectorAll(".beca-opt");
@@ -669,63 +781,6 @@
             day.weekday.toLowerCase() + " " + day.label.split(" ").slice(1).join(" ") + "</strong>.";
           resultBox.classList.add("show");
         }
-
-        // ---- Formulario de alertas ----
-        var ESTADOS = ["Aguascalientes","Baja California","Baja California Sur","Campeche","Chiapas","Chihuahua","Ciudad de México","Coahuila","Colima","Durango","Estado de México","Guanajuato","Guerrero","Hidalgo","Jalisco","Michoacán","Morelos","Nayarit","Nuevo León","Oaxaca","Puebla","Querétaro","Quintana Roo","San Luis Potosí","Sinaloa","Sonora","Tabasco","Tamaulipas","Tlaxcala","Veracruz","Yucatán","Zacatecas"];
-        var estadoSel = document.getElementById("fEstado");
-        ESTADOS.forEach(function (e) {
-          var o = document.createElement("option");
-          o.value = e; o.textContent = e;
-          estadoSel.appendChild(o);
-        });
-
-        var form = document.getElementById("alertForm");
-        var formError = document.getElementById("formError");
-        var regOutput = document.getElementById("regOutput");
-        var regText = document.getElementById("regText");
-        var waSend = document.getElementById("waSend");
-        var mailSend = document.getElementById("mailSend");
-        var copyOk = document.getElementById("copyOk");
-
-        form.addEventListener("submit", function (ev) {
-          ev.preventDefault();
-          var nombre = document.getElementById("fName").value.trim();
-          var beca = document.getElementById("fBeca").value;
-          var estado = estadoSel.value;
-          var contacto = document.getElementById("fContact").value.trim();
-          if (!estado || !contacto) {
-            formError.classList.add("show");
-            regOutput.classList.remove("show");
-            return;
-          }
-          formError.classList.remove("show");
-          copyOk.classList.remove("show");
-          var lines = [
-            "Hola, quiero recibir alertas de Radar de becas.",
-            "Nombre: " + (nombre || "(sin nombre)"),
-            "Beca que sigo: " + beca,
-            "Estado: " + estado,
-            "Avísenme a: " + contacto,
-            "Acepto recibir avisos de calendarios de pago y convocatorias. Sé que Radar de becas es un servicio informativo independiente y que nunca me pedirá mi CURP, contraseñas ni datos bancarios."
-          ];
-          var msg = lines.join("\n");
-          regText.value = msg;
-          waSend.href = "https://api.whatsapp.com/send?text=" + encodeURIComponent(msg);
-          mailSend.href = "mailto:?subject=" + encodeURIComponent("Registro de alertas — Radar de becas") + "&body=" + encodeURIComponent(msg);
-          regOutput.classList.add("show");
-          regOutput.scrollIntoView({ behavior: "smooth", block: "nearest" });
-        });
-
-        document.getElementById("copyReg").addEventListener("click", function () {
-          var done = function () { copyOk.classList.add("show"); };
-          if (navigator.clipboard && navigator.clipboard.writeText) {
-            navigator.clipboard.writeText(regText.value).then(done, function () {
-              regText.select(); document.execCommand("copy"); done();
-            });
-          } else {
-            regText.select(); document.execCommand("copy"); done();
-          }
-        });
       })();
     </script>
   </body>
