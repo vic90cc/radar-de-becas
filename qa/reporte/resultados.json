@@ -20,8 +20,8 @@
   {
     "suite": "SEO y estructura",
     "test": "/ meta description 70–160 caracteres",
-    "status": "WARN",
-    "detail": "203 caracteres"
+    "status": "PASS",
+    "detail": ""
   },
   {
     "suite": "SEO y estructura",
@@ -32,8 +32,8 @@
   {
     "suite": "SEO y estructura",
     "test": "/ idioma es-MX (consistente con el resto del sitio)",
-    "status": "WARN",
-    "detail": "lang=\"es\""
+    "status": "PASS",
+    "detail": ""
   },
   {
     "suite": "SEO y estructura",
@@ -92,8 +92,8 @@
   {
     "suite": "SEO y estructura",
     "test": "/acerca-de/ meta description 70–160 caracteres",
-    "status": "WARN",
-    "detail": "66 caracteres"
+    "status": "PASS",
+    "detail": ""
   },
   {
     "suite": "SEO y estructura",
@@ -158,8 +158,8 @@
   {
     "suite": "SEO y estructura",
     "test": "/beca-gertrudis-bocanegra/ título ≤ 65 caracteres",
-    "status": "WARN",
-    "detail": "67 caracteres: \"Beca Gertrudis Bocanegra: monto, estados y calendario | Beca al Día\""
+    "status": "PASS",
+    "detail": ""
   },
   {
     "suite": "SEO y estructura",
@@ -230,8 +230,8 @@
   {
     "suite": "SEO y estructura",
     "test": "/beca-rita-cetina/ título ≤ 65 caracteres",
-    "status": "WARN",
-    "detail": "76 caracteres: \"Beca Rita Cetina: monto, registro y calendario sin confusiones | Beca al Día\""
+    "status": "PASS",
+    "detail": ""
   },
   {
     "suite": "SEO y estructura",
@@ -302,8 +302,8 @@
   {
     "suite": "SEO y estructura",
     "test": "/consultar-estatus-beca-benito-juarez/ título ≤ 65 caracteres",
-    "status": "WARN",
-    "detail": "66 caracteres: \"Cómo consultar el estatus de tu beca de forma segura | Beca al Día\""
+    "status": "PASS",
+    "detail": ""
   },
   {
     "suite": "SEO y estructura",
@@ -446,8 +446,8 @@
   {
     "suite": "SEO y estructura",
     "test": "/cuando-pagan-beca-benito-juarez/ título ≤ 65 caracteres",
-    "status": "WARN",
-    "detail": "82 caracteres: \"Cuándo pagan la Beca Benito Juárez: calendario por letra actualizado | Beca al Día\""
+    "status": "PASS",
+    "detail": ""
   },
   {
     "suite": "SEO y estructura",
@@ -590,8 +590,8 @@
   {
     "suite": "SEO y estructura",
     "test": "/jovenes-escribiendo-el-futuro/ título ≤ 65 caracteres",
-    "status": "WARN",
-    "detail": "79 caracteres: \"Jóvenes Escribiendo el Futuro: monto, pago y requisitos generales | Beca al Día\""
+    "status": "PASS",
+    "detail": ""
   },
   {
     "suite": "SEO y estructura",
@@ -662,8 +662,8 @@
   {
     "suite": "SEO y estructura",
     "test": "/no-cayo-mi-beca-benito-juarez/ título ≤ 65 caracteres",
-    "status": "WARN",
-    "detail": "69 caracteres: \"¿No cayó tu Beca Benito Juárez? Qué revisar paso a paso | Beca al Día\""
+    "status": "PASS",
+    "detail": ""
   },
   {
     "suite": "SEO y estructura",
@@ -734,8 +734,8 @@
   {
     "suite": "SEO y estructura",
     "test": "/pago-doble-beca-benito-juarez/ título ≤ 65 caracteres",
-    "status": "WARN",
-    "detail": "66 caracteres: \"Pago doble de beca: qué significa y cómo verificarlo | Beca al Día\""
+    "status": "PASS",
+    "detail": ""
   },
   {
     "suite": "SEO y estructura",
@@ -878,8 +878,8 @@
   {
     "suite": "SEO y estructura",
     "test": "/registro-beca-benito-juarez/ título ≤ 65 caracteres",
-    "status": "WARN",
-    "detail": "78 caracteres: \"Registro Beca Benito Juárez: cómo prepararte sin caer en fraudes | Beca al Día\""
+    "status": "PASS",
+    "detail": ""
   },
   {
     "suite": "SEO y estructura",
@@ -950,8 +950,8 @@
   {
     "suite": "SEO y estructura",
     "test": "/tarjeta-banco-del-bienestar-becas/ título ≤ 65 caracteres",
-    "status": "WARN",
-    "detail": "75 caracteres: \"Tarjeta del Banco del Bienestar para becas: saldo y seguridad | Beca al Día\""
+    "status": "PASS",
+    "detail": ""
   },
   {
     "suite": "SEO y estructura",
