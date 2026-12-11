@@ -1,0 +1,2030 @@
+[
+  {
+    "suite": "SEO y estructura",
+    "test": "/ responde 200",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "SEO y estructura",
+    "test": "/ tiene <title>",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "SEO y estructura",
+    "test": "/ título ≤ 65 caracteres",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "SEO y estructura",
+    "test": "/ meta description 70–160 caracteres",
+    "status": "WARN",
+    "detail": "203 caracteres"
+  },
+  {
+    "suite": "SEO y estructura",
+    "test": "/ idioma español válido",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "SEO y estructura",
+    "test": "/ idioma es-MX (consistente con el resto del sitio)",
+    "status": "WARN",
+    "detail": "lang=\"es\""
+  },
+  {
+    "suite": "SEO y estructura",
+    "test": "/ exactamente un <h1>",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "SEO y estructura",
+    "test": "/ meta viewport",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "SEO y estructura",
+    "test": "/ imágenes con alt",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "SEO y estructura",
+    "test": "/ canonical correcto",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "SEO y estructura",
+    "test": "/ incluida en sitemap.xml",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "SEO y estructura",
+    "test": "/ etiquetas Open Graph",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "SEO y estructura",
+    "test": "/acerca-de/ responde 200",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "SEO y estructura",
+    "test": "/acerca-de/ tiene <title>",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "SEO y estructura",
+    "test": "/acerca-de/ título ≤ 65 caracteres",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "SEO y estructura",
+    "test": "/acerca-de/ meta description 70–160 caracteres",
+    "status": "WARN",
+    "detail": "66 caracteres"
+  },
+  {
+    "suite": "SEO y estructura",
+    "test": "/acerca-de/ idioma español válido",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "SEO y estructura",
+    "test": "/acerca-de/ idioma es-MX (consistente con el resto del sitio)",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "SEO y estructura",
+    "test": "/acerca-de/ exactamente un <h1>",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "SEO y estructura",
+    "test": "/acerca-de/ meta viewport",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "SEO y estructura",
+    "test": "/acerca-de/ imágenes con alt",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "SEO y estructura",
+    "test": "/acerca-de/ canonical correcto",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "SEO y estructura",
+    "test": "/acerca-de/ incluida en sitemap.xml",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "SEO y estructura",
+    "test": "/acerca-de/ etiquetas Open Graph",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "SEO y estructura",
+    "test": "/beca-gertrudis-bocanegra/ responde 200",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "SEO y estructura",
+    "test": "/beca-gertrudis-bocanegra/ tiene <title>",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "SEO y estructura",
+    "test": "/beca-gertrudis-bocanegra/ título ≤ 65 caracteres",
+    "status": "WARN",
+    "detail": "67 caracteres: \"Beca Gertrudis Bocanegra: monto, estados y calendario | Beca al Día\""
+  },
+  {
+    "suite": "SEO y estructura",
+    "test": "/beca-gertrudis-bocanegra/ meta description 70–160 caracteres",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "SEO y estructura",
+    "test": "/beca-gertrudis-bocanegra/ idioma español válido",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "SEO y estructura",
+    "test": "/beca-gertrudis-bocanegra/ idioma es-MX (consistente con el resto del sitio)",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "SEO y estructura",
+    "test": "/beca-gertrudis-bocanegra/ exactamente un <h1>",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "SEO y estructura",
+    "test": "/beca-gertrudis-bocanegra/ meta viewport",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "SEO y estructura",
+    "test": "/beca-gertrudis-bocanegra/ imágenes con alt",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "SEO y estructura",
+    "test": "/beca-gertrudis-bocanegra/ canonical correcto",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "SEO y estructura",
+    "test": "/beca-gertrudis-bocanegra/ incluida en sitemap.xml",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "SEO y estructura",
+    "test": "/beca-gertrudis-bocanegra/ etiquetas Open Graph",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "SEO y estructura",
+    "test": "/beca-rita-cetina/ responde 200",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "SEO y estructura",
+    "test": "/beca-rita-cetina/ tiene <title>",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "SEO y estructura",
+    "test": "/beca-rita-cetina/ título ≤ 65 caracteres",
+    "status": "WARN",
+    "detail": "76 caracteres: \"Beca Rita Cetina: monto, registro y calendario sin confusiones | Beca al Día\""
+  },
+  {
+    "suite": "SEO y estructura",
+    "test": "/beca-rita-cetina/ meta description 70–160 caracteres",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "SEO y estructura",
+    "test": "/beca-rita-cetina/ idioma español válido",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "SEO y estructura",
+    "test": "/beca-rita-cetina/ idioma es-MX (consistente con el resto del sitio)",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "SEO y estructura",
+    "test": "/beca-rita-cetina/ exactamente un <h1>",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "SEO y estructura",
+    "test": "/beca-rita-cetina/ meta viewport",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "SEO y estructura",
+    "test": "/beca-rita-cetina/ imágenes con alt",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "SEO y estructura",
+    "test": "/beca-rita-cetina/ canonical correcto",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "SEO y estructura",
+    "test": "/beca-rita-cetina/ incluida en sitemap.xml",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "SEO y estructura",
+    "test": "/beca-rita-cetina/ etiquetas Open Graph",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "SEO y estructura",
+    "test": "/consultar-estatus-beca-benito-juarez/ responde 200",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "SEO y estructura",
+    "test": "/consultar-estatus-beca-benito-juarez/ tiene <title>",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "SEO y estructura",
+    "test": "/consultar-estatus-beca-benito-juarez/ título ≤ 65 caracteres",
+    "status": "WARN",
+    "detail": "66 caracteres: \"Cómo consultar el estatus de tu beca de forma segura | Beca al Día\""
+  },
+  {
+    "suite": "SEO y estructura",
+    "test": "/consultar-estatus-beca-benito-juarez/ meta description 70–160 caracteres",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "SEO y estructura",
+    "test": "/consultar-estatus-beca-benito-juarez/ idioma español válido",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "SEO y estructura",
+    "test": "/consultar-estatus-beca-benito-juarez/ idioma es-MX (consistente con el resto del sitio)",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "SEO y estructura",
+    "test": "/consultar-estatus-beca-benito-juarez/ exactamente un <h1>",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "SEO y estructura",
+    "test": "/consultar-estatus-beca-benito-juarez/ meta viewport",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "SEO y estructura",
+    "test": "/consultar-estatus-beca-benito-juarez/ imágenes con alt",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "SEO y estructura",
+    "test": "/consultar-estatus-beca-benito-juarez/ canonical correcto",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "SEO y estructura",
+    "test": "/consultar-estatus-beca-benito-juarez/ incluida en sitemap.xml",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "SEO y estructura",
+    "test": "/consultar-estatus-beca-benito-juarez/ etiquetas Open Graph",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "SEO y estructura",
+    "test": "/contacto/ responde 200",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "SEO y estructura",
+    "test": "/contacto/ tiene <title>",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "SEO y estructura",
+    "test": "/contacto/ título ≤ 65 caracteres",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "SEO y estructura",
+    "test": "/contacto/ meta description 70–160 caracteres",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "SEO y estructura",
+    "test": "/contacto/ idioma español válido",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "SEO y estructura",
+    "test": "/contacto/ idioma es-MX (consistente con el resto del sitio)",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "SEO y estructura",
+    "test": "/contacto/ exactamente un <h1>",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "SEO y estructura",
+    "test": "/contacto/ meta viewport",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "SEO y estructura",
+    "test": "/contacto/ imágenes con alt",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "SEO y estructura",
+    "test": "/contacto/ canonical correcto",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "SEO y estructura",
+    "test": "/contacto/ incluida en sitemap.xml",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "SEO y estructura",
+    "test": "/contacto/ etiquetas Open Graph",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "SEO y estructura",
+    "test": "/cuando-pagan-beca-benito-juarez/ responde 200",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "SEO y estructura",
+    "test": "/cuando-pagan-beca-benito-juarez/ tiene <title>",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "SEO y estructura",
+    "test": "/cuando-pagan-beca-benito-juarez/ título ≤ 65 caracteres",
+    "status": "WARN",
+    "detail": "82 caracteres: \"Cuándo pagan la Beca Benito Juárez: calendario por letra actualizado | Beca al Día\""
+  },
+  {
+    "suite": "SEO y estructura",
+    "test": "/cuando-pagan-beca-benito-juarez/ meta description 70–160 caracteres",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "SEO y estructura",
+    "test": "/cuando-pagan-beca-benito-juarez/ idioma español válido",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "SEO y estructura",
+    "test": "/cuando-pagan-beca-benito-juarez/ idioma es-MX (consistente con el resto del sitio)",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "SEO y estructura",
+    "test": "/cuando-pagan-beca-benito-juarez/ exactamente un <h1>",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "SEO y estructura",
+    "test": "/cuando-pagan-beca-benito-juarez/ meta viewport",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "SEO y estructura",
+    "test": "/cuando-pagan-beca-benito-juarez/ imágenes con alt",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "SEO y estructura",
+    "test": "/cuando-pagan-beca-benito-juarez/ canonical correcto",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "SEO y estructura",
+    "test": "/cuando-pagan-beca-benito-juarez/ incluida en sitemap.xml",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "SEO y estructura",
+    "test": "/cuando-pagan-beca-benito-juarez/ etiquetas Open Graph",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "SEO y estructura",
+    "test": "/cuanto-pagan-becas-bienestar/ responde 200",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "SEO y estructura",
+    "test": "/cuanto-pagan-becas-bienestar/ tiene <title>",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "SEO y estructura",
+    "test": "/cuanto-pagan-becas-bienestar/ título ≤ 65 caracteres",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "SEO y estructura",
+    "test": "/cuanto-pagan-becas-bienestar/ meta description 70–160 caracteres",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "SEO y estructura",
+    "test": "/cuanto-pagan-becas-bienestar/ idioma español válido",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "SEO y estructura",
+    "test": "/cuanto-pagan-becas-bienestar/ idioma es-MX (consistente con el resto del sitio)",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "SEO y estructura",
+    "test": "/cuanto-pagan-becas-bienestar/ exactamente un <h1>",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "SEO y estructura",
+    "test": "/cuanto-pagan-becas-bienestar/ meta viewport",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "SEO y estructura",
+    "test": "/cuanto-pagan-becas-bienestar/ imágenes con alt",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "SEO y estructura",
+    "test": "/cuanto-pagan-becas-bienestar/ canonical correcto",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "SEO y estructura",
+    "test": "/cuanto-pagan-becas-bienestar/ incluida en sitemap.xml",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "SEO y estructura",
+    "test": "/cuanto-pagan-becas-bienestar/ etiquetas Open Graph",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "SEO y estructura",
+    "test": "/jovenes-escribiendo-el-futuro/ responde 200",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "SEO y estructura",
+    "test": "/jovenes-escribiendo-el-futuro/ tiene <title>",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "SEO y estructura",
+    "test": "/jovenes-escribiendo-el-futuro/ título ≤ 65 caracteres",
+    "status": "WARN",
+    "detail": "79 caracteres: \"Jóvenes Escribiendo el Futuro: monto, pago y requisitos generales | Beca al Día\""
+  },
+  {
+    "suite": "SEO y estructura",
+    "test": "/jovenes-escribiendo-el-futuro/ meta description 70–160 caracteres",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "SEO y estructura",
+    "test": "/jovenes-escribiendo-el-futuro/ idioma español válido",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "SEO y estructura",
+    "test": "/jovenes-escribiendo-el-futuro/ idioma es-MX (consistente con el resto del sitio)",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "SEO y estructura",
+    "test": "/jovenes-escribiendo-el-futuro/ exactamente un <h1>",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "SEO y estructura",
+    "test": "/jovenes-escribiendo-el-futuro/ meta viewport",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "SEO y estructura",
+    "test": "/jovenes-escribiendo-el-futuro/ imágenes con alt",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "SEO y estructura",
+    "test": "/jovenes-escribiendo-el-futuro/ canonical correcto",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "SEO y estructura",
+    "test": "/jovenes-escribiendo-el-futuro/ incluida en sitemap.xml",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "SEO y estructura",
+    "test": "/jovenes-escribiendo-el-futuro/ etiquetas Open Graph",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "SEO y estructura",
+    "test": "/no-cayo-mi-beca-benito-juarez/ responde 200",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "SEO y estructura",
+    "test": "/no-cayo-mi-beca-benito-juarez/ tiene <title>",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "SEO y estructura",
+    "test": "/no-cayo-mi-beca-benito-juarez/ título ≤ 65 caracteres",
+    "status": "WARN",
+    "detail": "69 caracteres: \"¿No cayó tu Beca Benito Juárez? Qué revisar paso a paso | Beca al Día\""
+  },
+  {
+    "suite": "SEO y estructura",
+    "test": "/no-cayo-mi-beca-benito-juarez/ meta description 70–160 caracteres",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "SEO y estructura",
+    "test": "/no-cayo-mi-beca-benito-juarez/ idioma español válido",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "SEO y estructura",
+    "test": "/no-cayo-mi-beca-benito-juarez/ idioma es-MX (consistente con el resto del sitio)",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "SEO y estructura",
+    "test": "/no-cayo-mi-beca-benito-juarez/ exactamente un <h1>",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "SEO y estructura",
+    "test": "/no-cayo-mi-beca-benito-juarez/ meta viewport",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "SEO y estructura",
+    "test": "/no-cayo-mi-beca-benito-juarez/ imágenes con alt",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "SEO y estructura",
+    "test": "/no-cayo-mi-beca-benito-juarez/ canonical correcto",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "SEO y estructura",
+    "test": "/no-cayo-mi-beca-benito-juarez/ incluida en sitemap.xml",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "SEO y estructura",
+    "test": "/no-cayo-mi-beca-benito-juarez/ etiquetas Open Graph",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "SEO y estructura",
+    "test": "/pago-doble-beca-benito-juarez/ responde 200",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "SEO y estructura",
+    "test": "/pago-doble-beca-benito-juarez/ tiene <title>",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "SEO y estructura",
+    "test": "/pago-doble-beca-benito-juarez/ título ≤ 65 caracteres",
+    "status": "WARN",
+    "detail": "66 caracteres: \"Pago doble de beca: qué significa y cómo verificarlo | Beca al Día\""
+  },
+  {
+    "suite": "SEO y estructura",
+    "test": "/pago-doble-beca-benito-juarez/ meta description 70–160 caracteres",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "SEO y estructura",
+    "test": "/pago-doble-beca-benito-juarez/ idioma español válido",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "SEO y estructura",
+    "test": "/pago-doble-beca-benito-juarez/ idioma es-MX (consistente con el resto del sitio)",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "SEO y estructura",
+    "test": "/pago-doble-beca-benito-juarez/ exactamente un <h1>",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "SEO y estructura",
+    "test": "/pago-doble-beca-benito-juarez/ meta viewport",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "SEO y estructura",
+    "test": "/pago-doble-beca-benito-juarez/ imágenes con alt",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "SEO y estructura",
+    "test": "/pago-doble-beca-benito-juarez/ canonical correcto",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "SEO y estructura",
+    "test": "/pago-doble-beca-benito-juarez/ incluida en sitemap.xml",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "SEO y estructura",
+    "test": "/pago-doble-beca-benito-juarez/ etiquetas Open Graph",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "SEO y estructura",
+    "test": "/privacidad/ responde 200",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "SEO y estructura",
+    "test": "/privacidad/ tiene <title>",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "SEO y estructura",
+    "test": "/privacidad/ título ≤ 65 caracteres",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "SEO y estructura",
+    "test": "/privacidad/ meta description 70–160 caracteres",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "SEO y estructura",
+    "test": "/privacidad/ idioma español válido",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "SEO y estructura",
+    "test": "/privacidad/ idioma es-MX (consistente con el resto del sitio)",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "SEO y estructura",
+    "test": "/privacidad/ exactamente un <h1>",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "SEO y estructura",
+    "test": "/privacidad/ meta viewport",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "SEO y estructura",
+    "test": "/privacidad/ imágenes con alt",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "SEO y estructura",
+    "test": "/privacidad/ canonical correcto",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "SEO y estructura",
+    "test": "/privacidad/ incluida en sitemap.xml",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "SEO y estructura",
+    "test": "/privacidad/ etiquetas Open Graph",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "SEO y estructura",
+    "test": "/registro-beca-benito-juarez/ responde 200",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "SEO y estructura",
+    "test": "/registro-beca-benito-juarez/ tiene <title>",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "SEO y estructura",
+    "test": "/registro-beca-benito-juarez/ título ≤ 65 caracteres",
+    "status": "WARN",
+    "detail": "78 caracteres: \"Registro Beca Benito Juárez: cómo prepararte sin caer en fraudes | Beca al Día\""
+  },
+  {
+    "suite": "SEO y estructura",
+    "test": "/registro-beca-benito-juarez/ meta description 70–160 caracteres",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "SEO y estructura",
+    "test": "/registro-beca-benito-juarez/ idioma español válido",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "SEO y estructura",
+    "test": "/registro-beca-benito-juarez/ idioma es-MX (consistente con el resto del sitio)",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "SEO y estructura",
+    "test": "/registro-beca-benito-juarez/ exactamente un <h1>",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "SEO y estructura",
+    "test": "/registro-beca-benito-juarez/ meta viewport",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "SEO y estructura",
+    "test": "/registro-beca-benito-juarez/ imágenes con alt",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "SEO y estructura",
+    "test": "/registro-beca-benito-juarez/ canonical correcto",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "SEO y estructura",
+    "test": "/registro-beca-benito-juarez/ incluida en sitemap.xml",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "SEO y estructura",
+    "test": "/registro-beca-benito-juarez/ etiquetas Open Graph",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "SEO y estructura",
+    "test": "/tarjeta-banco-del-bienestar-becas/ responde 200",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "SEO y estructura",
+    "test": "/tarjeta-banco-del-bienestar-becas/ tiene <title>",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "SEO y estructura",
+    "test": "/tarjeta-banco-del-bienestar-becas/ título ≤ 65 caracteres",
+    "status": "WARN",
+    "detail": "75 caracteres: \"Tarjeta del Banco del Bienestar para becas: saldo y seguridad | Beca al Día\""
+  },
+  {
+    "suite": "SEO y estructura",
+    "test": "/tarjeta-banco-del-bienestar-becas/ meta description 70–160 caracteres",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "SEO y estructura",
+    "test": "/tarjeta-banco-del-bienestar-becas/ idioma español válido",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "SEO y estructura",
+    "test": "/tarjeta-banco-del-bienestar-becas/ idioma es-MX (consistente con el resto del sitio)",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "SEO y estructura",
+    "test": "/tarjeta-banco-del-bienestar-becas/ exactamente un <h1>",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "SEO y estructura",
+    "test": "/tarjeta-banco-del-bienestar-becas/ meta viewport",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "SEO y estructura",
+    "test": "/tarjeta-banco-del-bienestar-becas/ imágenes con alt",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "SEO y estructura",
+    "test": "/tarjeta-banco-del-bienestar-becas/ canonical correcto",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "SEO y estructura",
+    "test": "/tarjeta-banco-del-bienestar-becas/ incluida en sitemap.xml",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "SEO y estructura",
+    "test": "/tarjeta-banco-del-bienestar-becas/ etiquetas Open Graph",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "SEO y estructura",
+    "test": "/terminos/ responde 200",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "SEO y estructura",
+    "test": "/terminos/ tiene <title>",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "SEO y estructura",
+    "test": "/terminos/ título ≤ 65 caracteres",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "SEO y estructura",
+    "test": "/terminos/ meta description 70–160 caracteres",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "SEO y estructura",
+    "test": "/terminos/ idioma español válido",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "SEO y estructura",
+    "test": "/terminos/ idioma es-MX (consistente con el resto del sitio)",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "SEO y estructura",
+    "test": "/terminos/ exactamente un <h1>",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "SEO y estructura",
+    "test": "/terminos/ meta viewport",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "SEO y estructura",
+    "test": "/terminos/ imágenes con alt",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "SEO y estructura",
+    "test": "/terminos/ canonical correcto",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "SEO y estructura",
+    "test": "/terminos/ incluida en sitemap.xml",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "SEO y estructura",
+    "test": "/terminos/ etiquetas Open Graph",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "SEO y estructura",
+    "test": "sitemap → / existe",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "SEO y estructura",
+    "test": "sitemap → /cuando-pagan-beca-benito-juarez/ existe",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "SEO y estructura",
+    "test": "sitemap → /no-cayo-mi-beca-benito-juarez/ existe",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "SEO y estructura",
+    "test": "sitemap → /consultar-estatus-beca-benito-juarez/ existe",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "SEO y estructura",
+    "test": "sitemap → /cuanto-pagan-becas-bienestar/ existe",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "SEO y estructura",
+    "test": "sitemap → /beca-rita-cetina/ existe",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "SEO y estructura",
+    "test": "sitemap → /jovenes-escribiendo-el-futuro/ existe",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "SEO y estructura",
+    "test": "sitemap → /beca-gertrudis-bocanegra/ existe",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "SEO y estructura",
+    "test": "sitemap → /registro-beca-benito-juarez/ existe",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "SEO y estructura",
+    "test": "sitemap → /tarjeta-banco-del-bienestar-becas/ existe",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "SEO y estructura",
+    "test": "sitemap → /pago-doble-beca-benito-juarez/ existe",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "SEO y estructura",
+    "test": "sitemap → /privacidad/ existe",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "SEO y estructura",
+    "test": "sitemap → /acerca-de/ existe",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "SEO y estructura",
+    "test": "sitemap → /contacto/ existe",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "SEO y estructura",
+    "test": "sitemap → /terminos/ existe",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "SEO y estructura",
+    "test": "robots.txt apunta al sitemap",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "Enlaces internos",
+    "test": "37 destinos internos verificados",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "Enlaces internos",
+    "test": "URL inexistente muestra la página 404",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "JS y responsive · Escritorio 1366",
+    "test": "/ sin errores de JavaScript",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "JS y responsive · Escritorio 1366",
+    "test": "/ sin scroll horizontal",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "JS y responsive · Escritorio 1366",
+    "test": "/acerca-de/ sin errores de JavaScript",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "JS y responsive · Escritorio 1366",
+    "test": "/acerca-de/ sin scroll horizontal",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "JS y responsive · Escritorio 1366",
+    "test": "/beca-gertrudis-bocanegra/ sin errores de JavaScript",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "JS y responsive · Escritorio 1366",
+    "test": "/beca-gertrudis-bocanegra/ sin scroll horizontal",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "JS y responsive · Escritorio 1366",
+    "test": "/beca-rita-cetina/ sin errores de JavaScript",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "JS y responsive · Escritorio 1366",
+    "test": "/beca-rita-cetina/ sin scroll horizontal",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "JS y responsive · Escritorio 1366",
+    "test": "/consultar-estatus-beca-benito-juarez/ sin errores de JavaScript",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "JS y responsive · Escritorio 1366",
+    "test": "/consultar-estatus-beca-benito-juarez/ sin scroll horizontal",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "JS y responsive · Escritorio 1366",
+    "test": "/contacto/ sin errores de JavaScript",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "JS y responsive · Escritorio 1366",
+    "test": "/contacto/ sin scroll horizontal",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "JS y responsive · Escritorio 1366",
+    "test": "/cuando-pagan-beca-benito-juarez/ sin errores de JavaScript",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "JS y responsive · Escritorio 1366",
+    "test": "/cuando-pagan-beca-benito-juarez/ sin scroll horizontal",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "JS y responsive · Escritorio 1366",
+    "test": "/cuanto-pagan-becas-bienestar/ sin errores de JavaScript",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "JS y responsive · Escritorio 1366",
+    "test": "/cuanto-pagan-becas-bienestar/ sin scroll horizontal",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "JS y responsive · Escritorio 1366",
+    "test": "/jovenes-escribiendo-el-futuro/ sin errores de JavaScript",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "JS y responsive · Escritorio 1366",
+    "test": "/jovenes-escribiendo-el-futuro/ sin scroll horizontal",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "JS y responsive · Escritorio 1366",
+    "test": "/no-cayo-mi-beca-benito-juarez/ sin errores de JavaScript",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "JS y responsive · Escritorio 1366",
+    "test": "/no-cayo-mi-beca-benito-juarez/ sin scroll horizontal",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "JS y responsive · Escritorio 1366",
+    "test": "/pago-doble-beca-benito-juarez/ sin errores de JavaScript",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "JS y responsive · Escritorio 1366",
+    "test": "/pago-doble-beca-benito-juarez/ sin scroll horizontal",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "JS y responsive · Escritorio 1366",
+    "test": "/privacidad/ sin errores de JavaScript",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "JS y responsive · Escritorio 1366",
+    "test": "/privacidad/ sin scroll horizontal",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "JS y responsive · Escritorio 1366",
+    "test": "/registro-beca-benito-juarez/ sin errores de JavaScript",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "JS y responsive · Escritorio 1366",
+    "test": "/registro-beca-benito-juarez/ sin scroll horizontal",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "JS y responsive · Escritorio 1366",
+    "test": "/tarjeta-banco-del-bienestar-becas/ sin errores de JavaScript",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "JS y responsive · Escritorio 1366",
+    "test": "/tarjeta-banco-del-bienestar-becas/ sin scroll horizontal",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "JS y responsive · Escritorio 1366",
+    "test": "/terminos/ sin errores de JavaScript",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "JS y responsive · Escritorio 1366",
+    "test": "/terminos/ sin scroll horizontal",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "JS y responsive · Móvil iPhone 13",
+    "test": "/ sin errores de JavaScript",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "JS y responsive · Móvil iPhone 13",
+    "test": "/ sin scroll horizontal",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "JS y responsive · Móvil iPhone 13",
+    "test": "/ botones táctiles ≥ 32px",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "JS y responsive · Móvil iPhone 13",
+    "test": "/acerca-de/ sin errores de JavaScript",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "JS y responsive · Móvil iPhone 13",
+    "test": "/acerca-de/ sin scroll horizontal",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "JS y responsive · Móvil iPhone 13",
+    "test": "/acerca-de/ botones táctiles ≥ 32px",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "JS y responsive · Móvil iPhone 13",
+    "test": "/beca-gertrudis-bocanegra/ sin errores de JavaScript",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "JS y responsive · Móvil iPhone 13",
+    "test": "/beca-gertrudis-bocanegra/ sin scroll horizontal",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "JS y responsive · Móvil iPhone 13",
+    "test": "/beca-gertrudis-bocanegra/ botones táctiles ≥ 32px",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "JS y responsive · Móvil iPhone 13",
+    "test": "/beca-rita-cetina/ sin errores de JavaScript",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "JS y responsive · Móvil iPhone 13",
+    "test": "/beca-rita-cetina/ sin scroll horizontal",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "JS y responsive · Móvil iPhone 13",
+    "test": "/beca-rita-cetina/ botones táctiles ≥ 32px",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "JS y responsive · Móvil iPhone 13",
+    "test": "/consultar-estatus-beca-benito-juarez/ sin errores de JavaScript",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "JS y responsive · Móvil iPhone 13",
+    "test": "/consultar-estatus-beca-benito-juarez/ sin scroll horizontal",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "JS y responsive · Móvil iPhone 13",
+    "test": "/consultar-estatus-beca-benito-juarez/ botones táctiles ≥ 32px",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "JS y responsive · Móvil iPhone 13",
+    "test": "/contacto/ sin errores de JavaScript",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "JS y responsive · Móvil iPhone 13",
+    "test": "/contacto/ sin scroll horizontal",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "JS y responsive · Móvil iPhone 13",
+    "test": "/contacto/ botones táctiles ≥ 32px",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "JS y responsive · Móvil iPhone 13",
+    "test": "/cuando-pagan-beca-benito-juarez/ sin errores de JavaScript",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "JS y responsive · Móvil iPhone 13",
+    "test": "/cuando-pagan-beca-benito-juarez/ sin scroll horizontal",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "JS y responsive · Móvil iPhone 13",
+    "test": "/cuando-pagan-beca-benito-juarez/ botones táctiles ≥ 32px",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "JS y responsive · Móvil iPhone 13",
+    "test": "/cuanto-pagan-becas-bienestar/ sin errores de JavaScript",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "JS y responsive · Móvil iPhone 13",
+    "test": "/cuanto-pagan-becas-bienestar/ sin scroll horizontal",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "JS y responsive · Móvil iPhone 13",
+    "test": "/cuanto-pagan-becas-bienestar/ botones táctiles ≥ 32px",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "JS y responsive · Móvil iPhone 13",
+    "test": "/jovenes-escribiendo-el-futuro/ sin errores de JavaScript",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "JS y responsive · Móvil iPhone 13",
+    "test": "/jovenes-escribiendo-el-futuro/ sin scroll horizontal",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "JS y responsive · Móvil iPhone 13",
+    "test": "/jovenes-escribiendo-el-futuro/ botones táctiles ≥ 32px",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "JS y responsive · Móvil iPhone 13",
+    "test": "/no-cayo-mi-beca-benito-juarez/ sin errores de JavaScript",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "JS y responsive · Móvil iPhone 13",
+    "test": "/no-cayo-mi-beca-benito-juarez/ sin scroll horizontal",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "JS y responsive · Móvil iPhone 13",
+    "test": "/no-cayo-mi-beca-benito-juarez/ botones táctiles ≥ 32px",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "JS y responsive · Móvil iPhone 13",
+    "test": "/pago-doble-beca-benito-juarez/ sin errores de JavaScript",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "JS y responsive · Móvil iPhone 13",
+    "test": "/pago-doble-beca-benito-juarez/ sin scroll horizontal",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "JS y responsive · Móvil iPhone 13",
+    "test": "/pago-doble-beca-benito-juarez/ botones táctiles ≥ 32px",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "JS y responsive · Móvil iPhone 13",
+    "test": "/privacidad/ sin errores de JavaScript",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "JS y responsive · Móvil iPhone 13",
+    "test": "/privacidad/ sin scroll horizontal",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "JS y responsive · Móvil iPhone 13",
+    "test": "/privacidad/ botones táctiles ≥ 32px",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "JS y responsive · Móvil iPhone 13",
+    "test": "/registro-beca-benito-juarez/ sin errores de JavaScript",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "JS y responsive · Móvil iPhone 13",
+    "test": "/registro-beca-benito-juarez/ sin scroll horizontal",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "JS y responsive · Móvil iPhone 13",
+    "test": "/registro-beca-benito-juarez/ botones táctiles ≥ 32px",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "JS y responsive · Móvil iPhone 13",
+    "test": "/tarjeta-banco-del-bienestar-becas/ sin errores de JavaScript",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "JS y responsive · Móvil iPhone 13",
+    "test": "/tarjeta-banco-del-bienestar-becas/ sin scroll horizontal",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "JS y responsive · Móvil iPhone 13",
+    "test": "/tarjeta-banco-del-bienestar-becas/ botones táctiles ≥ 32px",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "JS y responsive · Móvil iPhone 13",
+    "test": "/terminos/ sin errores de JavaScript",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "JS y responsive · Móvil iPhone 13",
+    "test": "/terminos/ sin scroll horizontal",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "JS y responsive · Móvil iPhone 13",
+    "test": "/terminos/ botones táctiles ≥ 32px",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "JS y responsive · Móvil Android chico (360)",
+    "test": "/ sin errores de JavaScript",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "JS y responsive · Móvil Android chico (360)",
+    "test": "/ sin scroll horizontal",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "JS y responsive · Móvil Android chico (360)",
+    "test": "/ botones táctiles ≥ 32px",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "JS y responsive · Móvil Android chico (360)",
+    "test": "/acerca-de/ sin errores de JavaScript",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "JS y responsive · Móvil Android chico (360)",
+    "test": "/acerca-de/ sin scroll horizontal",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "JS y responsive · Móvil Android chico (360)",
+    "test": "/acerca-de/ botones táctiles ≥ 32px",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "JS y responsive · Móvil Android chico (360)",
+    "test": "/beca-gertrudis-bocanegra/ sin errores de JavaScript",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "JS y responsive · Móvil Android chico (360)",
+    "test": "/beca-gertrudis-bocanegra/ sin scroll horizontal",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "JS y responsive · Móvil Android chico (360)",
+    "test": "/beca-gertrudis-bocanegra/ botones táctiles ≥ 32px",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "JS y responsive · Móvil Android chico (360)",
+    "test": "/beca-rita-cetina/ sin errores de JavaScript",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "JS y responsive · Móvil Android chico (360)",
+    "test": "/beca-rita-cetina/ sin scroll horizontal",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "JS y responsive · Móvil Android chico (360)",
+    "test": "/beca-rita-cetina/ botones táctiles ≥ 32px",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "JS y responsive · Móvil Android chico (360)",
+    "test": "/consultar-estatus-beca-benito-juarez/ sin errores de JavaScript",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "JS y responsive · Móvil Android chico (360)",
+    "test": "/consultar-estatus-beca-benito-juarez/ sin scroll horizontal",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "JS y responsive · Móvil Android chico (360)",
+    "test": "/consultar-estatus-beca-benito-juarez/ botones táctiles ≥ 32px",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "JS y responsive · Móvil Android chico (360)",
+    "test": "/contacto/ sin errores de JavaScript",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "JS y responsive · Móvil Android chico (360)",
+    "test": "/contacto/ sin scroll horizontal",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "JS y responsive · Móvil Android chico (360)",
+    "test": "/contacto/ botones táctiles ≥ 32px",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "JS y responsive · Móvil Android chico (360)",
+    "test": "/cuando-pagan-beca-benito-juarez/ sin errores de JavaScript",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "JS y responsive · Móvil Android chico (360)",
+    "test": "/cuando-pagan-beca-benito-juarez/ sin scroll horizontal",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "JS y responsive · Móvil Android chico (360)",
+    "test": "/cuando-pagan-beca-benito-juarez/ botones táctiles ≥ 32px",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "JS y responsive · Móvil Android chico (360)",
+    "test": "/cuanto-pagan-becas-bienestar/ sin errores de JavaScript",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "JS y responsive · Móvil Android chico (360)",
+    "test": "/cuanto-pagan-becas-bienestar/ sin scroll horizontal",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "JS y responsive · Móvil Android chico (360)",
+    "test": "/cuanto-pagan-becas-bienestar/ botones táctiles ≥ 32px",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "JS y responsive · Móvil Android chico (360)",
+    "test": "/jovenes-escribiendo-el-futuro/ sin errores de JavaScript",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "JS y responsive · Móvil Android chico (360)",
+    "test": "/jovenes-escribiendo-el-futuro/ sin scroll horizontal",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "JS y responsive · Móvil Android chico (360)",
+    "test": "/jovenes-escribiendo-el-futuro/ botones táctiles ≥ 32px",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "JS y responsive · Móvil Android chico (360)",
+    "test": "/no-cayo-mi-beca-benito-juarez/ sin errores de JavaScript",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "JS y responsive · Móvil Android chico (360)",
+    "test": "/no-cayo-mi-beca-benito-juarez/ sin scroll horizontal",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "JS y responsive · Móvil Android chico (360)",
+    "test": "/no-cayo-mi-beca-benito-juarez/ botones táctiles ≥ 32px",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "JS y responsive · Móvil Android chico (360)",
+    "test": "/pago-doble-beca-benito-juarez/ sin errores de JavaScript",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "JS y responsive · Móvil Android chico (360)",
+    "test": "/pago-doble-beca-benito-juarez/ sin scroll horizontal",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "JS y responsive · Móvil Android chico (360)",
+    "test": "/pago-doble-beca-benito-juarez/ botones táctiles ≥ 32px",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "JS y responsive · Móvil Android chico (360)",
+    "test": "/privacidad/ sin errores de JavaScript",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "JS y responsive · Móvil Android chico (360)",
+    "test": "/privacidad/ sin scroll horizontal",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "JS y responsive · Móvil Android chico (360)",
+    "test": "/privacidad/ botones táctiles ≥ 32px",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "JS y responsive · Móvil Android chico (360)",
+    "test": "/registro-beca-benito-juarez/ sin errores de JavaScript",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "JS y responsive · Móvil Android chico (360)",
+    "test": "/registro-beca-benito-juarez/ sin scroll horizontal",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "JS y responsive · Móvil Android chico (360)",
+    "test": "/registro-beca-benito-juarez/ botones táctiles ≥ 32px",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "JS y responsive · Móvil Android chico (360)",
+    "test": "/tarjeta-banco-del-bienestar-becas/ sin errores de JavaScript",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "JS y responsive · Móvil Android chico (360)",
+    "test": "/tarjeta-banco-del-bienestar-becas/ sin scroll horizontal",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "JS y responsive · Móvil Android chico (360)",
+    "test": "/tarjeta-banco-del-bienestar-becas/ botones táctiles ≥ 32px",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "JS y responsive · Móvil Android chico (360)",
+    "test": "/terminos/ sin errores de JavaScript",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "JS y responsive · Móvil Android chico (360)",
+    "test": "/terminos/ sin scroll horizontal",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "JS y responsive · Móvil Android chico (360)",
+    "test": "/terminos/ botones táctiles ≥ 32px",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "Calculadora de pago",
+    "test": "Resultado oculto antes de elegir letra",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "Calculadora de pago",
+    "test": "Muestra 27 letras (incluye Ñ)",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "Calculadora de pago",
+    "test": "81 combinaciones beca × letra contra calendario oficial",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "Calculadora de pago",
+    "test": "Solo una letra seleccionada a la vez",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "Calculadora de pago",
+    "test": "Solo una beca seleccionada a la vez",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "Calculadora de pago",
+    "test": "Se puede usar con teclado (Enter)",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "Aviso del día (fecha simulada)",
+    "test": "2026-12-01 10:00:00 (hora CDMX)",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "Aviso del día (fecha simulada)",
+    "test": "2026-12-01 resalta ningún día en el calendario",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "Aviso del día (fecha simulada)",
+    "test": "2026-12-07 10:00:00 (hora CDMX)",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "Aviso del día (fecha simulada)",
+    "test": "2026-12-07 resalta un día en el calendario",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "Aviso del día (fecha simulada)",
+    "test": "2026-12-10 10:00:00 (hora CDMX)",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "Aviso del día (fecha simulada)",
+    "test": "2026-12-10 resalta un día en el calendario",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "Aviso del día (fecha simulada)",
+    "test": "2026-12-11 23:30:00 (hora CDMX)",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "Aviso del día (fecha simulada)",
+    "test": "2026-12-11 resalta un día en el calendario",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "Aviso del día (fecha simulada)",
+    "test": "2026-12-12 10:00:00 (hora CDMX)",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "Aviso del día (fecha simulada)",
+    "test": "2026-12-12 resalta ningún día en el calendario",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "Aviso del día (fecha simulada)",
+    "test": "2026-12-14 10:00:00 (hora CDMX)",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "Aviso del día (fecha simulada)",
+    "test": "2026-12-14 resalta un día en el calendario",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "Aviso del día (fecha simulada)",
+    "test": "2026-12-15 00:05:00 (hora CDMX)",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "suite": "Aviso del día (fecha simulada)",
+    "test": "2026-12-15 resalta ningún día en el calendario",
+    "status": "PASS",
+    "detail": ""
+  }
+]
