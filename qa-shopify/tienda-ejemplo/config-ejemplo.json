@@ -1,0 +1,11 @@
+{
+  "agencia": { "nombre": "Agencia Demo", "logo": "logo-agencia.svg" },
+  "busquedas": [
+    { "termino": "camiseta", "palabrasEsperadas": ["camiseta"] },
+    { "termino": "zzzz-inexistente" }
+  ],
+  "productos": ["camiseta-basica", "calcetas-regalo", "/products/llavero-promo"],
+  "descubrirProductos": { "activo": true, "limite": 20 },
+  "umbralPrecio": 1,
+  "ritmo": { "pausaMinMs": 300, "variacionMs": 100 }
+}
