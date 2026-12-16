@@ -1,19 +1,34 @@
 export type Severidad = 'crítica' | 'alta' | 'media' | 'baja';
 export type EstadoHallazgo = 'por verificar' | 'aprobado' | 'descartado';
 export type Dispositivo = 'móvil' | 'escritorio';
+export type Clasificacion = 'comprable' | 'visible pero no comprable' | 'descartado';
+export type TipoCaptura = 'producto' | 'carrito';
+
+export interface Captura {
+  tipo: TipoCaptura;
+  /** Ruta relativa a la carpeta de la ejecución. */
+  archivo: string;
+  descripcion: string;
+}
 
 export interface Hallazgo {
   id: string;
   revision: string;
   titulo: string;
   severidad: Severidad;
+  clasificacion: Exclude<Clasificacion, 'descartado'>;
   dispositivo: Dispositivo;
+  /** URL que se abrió. */
   url: string;
+  /** URL donde terminó el navegador tras las redirecciones. */
+  urlFinal: string;
+  /** Cómo se encontró el producto y por qué es sospechoso. */
+  origen: string;
+  precioVisible: string | null;
   pasos: string[];
   esperado: string;
   actual: string;
-  /** Ruta relativa a la carpeta de la ejecución. */
-  captura: string;
+  capturas: Captura[];
   /** ISO 8601. */
   fecha: string;
   estado: EstadoHallazgo;
@@ -22,23 +37,38 @@ export interface Hallazgo {
   revisadoEn?: string;
 }
 
+/** Registro de cada producto evaluado, sea o no hallazgo. */
+export interface RegistroClasificacion {
+  handle: string;
+  producto: string;
+  /** Ausente cuando se descartó sin abrir la página. */
+  dispositivo?: Dispositivo;
+  clasificacion: Clasificacion;
+  motivo: string;
+  url: string;
+  urlFinal?: string;
+  hallazgo?: string;
+  fecha: string;
+}
+
 export interface Ejecucion {
-  version: 1;
+  version: 2;
   tienda: string;
+  plataforma: 'shopify';
   inicio: string;
   fin?: string;
   revisiones: string[];
   dispositivos: Dispositivo[];
   agencia: { nombre: string; logo?: string };
-  /** Bitácora de eventos de seguridad (bloqueos, solicitudes impedidas, carrito vaciado). */
+  /** Bitácora de eventos (bloqueos, solicitudes impedidas, carrito vaciado). */
   bitacora: string[];
   /** Si el carrito quedó confirmado en cero al final, por dispositivo. */
   carritoVaciado: Partial<Record<Dispositivo, boolean>>;
+  clasificaciones: RegistroClasificacion[];
   hallazgos: Hallazgo[];
 }
 
 /** Hallazgo tal como lo produce una revisión, antes de recibir id/fecha/estado. */
-export type HallazgoNuevo = Omit<Hallazgo, 'id' | 'fecha' | 'estado' | 'captura' | 'nota' | 'revisadoEn'> & {
-  /** Nombre de archivo sugerido (sin extensión) para la captura. */
-  capturaBuffer: Buffer;
+export type HallazgoNuevo = Omit<Hallazgo, 'id' | 'fecha' | 'estado' | 'capturas' | 'nota' | 'revisadoEn'> & {
+  capturas: { tipo: TipoCaptura; descripcion: string; buffer: Buffer }[];
 };

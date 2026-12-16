@@ -4,15 +4,22 @@ import path from 'node:path';
 export interface Configuracion {
   agencia: { nombre: string; logo?: string };
   busquedas: { termino: string; palabrasEsperadas?: string[] }[];
+  /** Handles o URLs que siempre se evalúan, además de los encontrados. */
   productos: string[];
-  /** Descubre productos extra con /products.json además de los listados. */
-  descubrirProductos: { activo: boolean; limite: number };
-  /** Precio máximo (en la moneda de la tienda) que se considera "sospechoso". */
+  /** Palabras que delatan productos internos. */
+  palabrasClave: string[];
+  /** Frases que anulan una coincidencia (p. ej. "a prueba de agua"). */
+  exclusiones: string[];
+  /** Páginas de 250 productos a leer de /products.json. */
+  paginasCatalogo: number;
+  /** Precio máximo (en la moneda de la tienda) que se considera sospechoso. */
   umbralPrecio: number;
   ritmo: { pausaMinMs: number; variacionMs: number };
 }
 
 export const PAUSA_MINIMA_REMOTA_MS = 2000;
+export const PALABRAS_CLAVE = ['REGALO', 'BONIFICACIÓN', 'TESTER', 'MUESTRA', 'PRUEBA'];
+export const EXCLUSIONES = ['a prueba de'];
 
 const esLocal = (url: string) => {
   const h = new URL(url).hostname;
@@ -22,6 +29,12 @@ const esLocal = (url: string) => {
 function error(msg: string): never {
   throw new Error(`Configuración inválida: ${msg}`);
 }
+
+const listaDeTextos = (v: unknown, nombre: string, defecto: string[]) => {
+  if (v === undefined) return defecto;
+  if (!Array.isArray(v) || v.some((x) => typeof x !== 'string' || !x.trim())) error(`"${nombre}" debe ser una lista de textos`);
+  return v as string[];
+};
 
 /**
  * Lee y valida el archivo de configuración. La ruta del logo se resuelve
@@ -38,14 +51,10 @@ export async function cargarConfiguracion(archivo: string, urlTienda: string): P
   if (!crudo?.agencia?.nombre || typeof crudo.agencia.nombre !== 'string') error('falta "agencia.nombre"');
   const logo = crudo.agencia.logo ? path.resolve(path.dirname(archivo), crudo.agencia.logo) : undefined;
 
-  const busquedas = (crudo.busquedas ?? []).map((b: any) =>
-    typeof b === 'string' ? { termino: b } : b,
-  );
+  const busquedas = (crudo.busquedas ?? []).map((b: any) => (typeof b === 'string' ? { termino: b } : b));
   for (const b of busquedas) if (!b?.termino) error('cada búsqueda necesita "termino"');
 
-  const productos: string[] = crudo.productos ?? [];
-  if (!Array.isArray(productos) || productos.some((p) => typeof p !== 'string'))
-    error('"productos" debe ser una lista de handles o URLs de producto');
+  const productos = listaDeTextos(crudo.productos, 'productos', []);
 
   const ritmo = {
     pausaMinMs: Number(crudo.ritmo?.pausaMinMs ?? 3000),
@@ -58,10 +67,9 @@ export async function cargarConfiguracion(archivo: string, urlTienda: string): P
     agencia: { nombre: crudo.agencia.nombre, logo },
     busquedas,
     productos: productos.map(normalizarHandle),
-    descubrirProductos: {
-      activo: Boolean(crudo.descubrirProductos?.activo ?? false),
-      limite: Math.min(Number(crudo.descubrirProductos?.limite ?? 20), 50),
-    },
+    palabrasClave: listaDeTextos(crudo.palabrasClave, 'palabrasClave', PALABRAS_CLAVE),
+    exclusiones: listaDeTextos(crudo.exclusiones, 'exclusiones', EXCLUSIONES),
+    paginasCatalogo: Math.max(1, Math.min(Number(crudo.paginasCatalogo ?? 4), 20)),
     umbralPrecio: Number(crudo.umbralPrecio ?? 1),
     ritmo,
   };
@@ -70,5 +78,5 @@ export async function cargarConfiguracion(archivo: string, urlTienda: string): P
 /** Acepta "mi-producto", "/products/mi-producto" o una URL completa. */
 export function normalizarHandle(p: string): string {
   const m = p.match(/\/products\/([^/?#]+)/);
-  return (m ? m[1] : p).trim();
+  return decodeURIComponent((m ? m[1] : p).trim());
 }

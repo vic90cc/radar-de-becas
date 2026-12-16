@@ -1,21 +1,36 @@
 /**
  * Tienda local de ejemplo que imita las rutas públicas de un tema Shopify
- * (Dawn simplificado). Tiene errores sembrados a propósito para probar la
+ * (Dawn simplificado). Tiene casos sembrados a propósito para probar la
  * herramienta. Solo se usa en pruebas y demostraciones.
  */
-import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
+import { createServer, type IncomingMessage } from 'node:http';
 import { randomUUID } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 
 interface Variante { id: number; title: string; price: number; available: boolean }
-interface Producto { handle: string; title: string; variants: Variante[]; rechazarAlAgregar?: boolean }
+interface Producto {
+  handle: string;
+  title: string;
+  tags?: string[];
+  product_type?: string;
+  variants: Variante[];
+  /** No aparece en /products.json (sí en el buscador y en su URL). */
+  oculto?: boolean;
+  /** La tienda rechaza agregarlo al carrito. */
+  rechazarAlAgregar?: boolean;
+  /** La página no muestra precio. */
+  sinPrecio?: boolean;
+}
 
 /** Precios en centavos, como en Shopify. */
 export const PRODUCTOS: Producto[] = [
+  // Normal: no es candidato.
   { handle: 'camiseta-basica', title: 'Camiseta básica', variants: [{ id: 1001, title: 'Default Title', price: 29900, available: true }] },
-  // ERROR SEMBRADO: producto de $0 que se puede comprar.
+  // Falso positivo: "a prueba de agua" → descartado sin abrir la página.
+  { handle: 'chamarra-impermeable', title: 'Chamarra a prueba de agua', variants: [{ id: 1101, title: 'Default Title', price: 120000, available: true }] },
+  // COMPRABLE (crítica): REGALO + $0.
   { handle: 'calcetas-regalo', title: 'Calcetas de regalo', variants: [{ id: 2001, title: 'Default Title', price: 0, available: true }] },
-  // ERROR SEMBRADO: una variante de $1.
+  // COMPRABLE (alta): variante de $1.
   {
     handle: 'llavero-promo',
     title: 'Llavero promocional',
@@ -24,13 +39,29 @@ export const PRODUCTOS: Producto[] = [
       { id: 3002, title: 'Rojo', price: 100, available: true },
     ],
   },
-  // Correcto: $0 pero agotado (botón deshabilitado).
-  { handle: 'muestra-agotada', title: 'Muestra agotada', variants: [{ id: 4001, title: 'Default Title', price: 0, available: false }] },
-  // Correcto: $0, pero la tienda rechaza agregarlo.
-  { handle: 'tarjeta-cero', title: 'Tarjeta sin valor', variants: [{ id: 5001, title: 'Default Title', price: 0, available: true }], rechazarAlAgregar: true },
+  // COMPRABLE (media): TESTER solo en etiquetas, precio normal.
+  { handle: 'perfume-30ml', title: 'Perfume floral 30 ml', tags: ['tester', 'interno'], variants: [{ id: 3501, title: 'Default Title', price: 35000, available: true }] },
+  // COMPRABLE (crítica): oculto del catálogo, se encuentra por buscador, sin precio visible.
+  { handle: 'bonificacion-interna', title: 'Bonificación interna', oculto: true, sinPrecio: true, variants: [{ id: 3601, title: 'Default Title', price: 0, available: true }] },
+  // COMPRABLE (media): oculto; el buscador enlaza el handle viejo, que redirige a este.
+  { handle: 'kit-prueba', title: 'Kit de prueba', oculto: true, variants: [{ id: 3701, title: 'Default Title', price: 50000, available: true }] },
+  // VISIBLE PERO NO COMPRABLE: $0 agotado (botón deshabilitado).
+  { handle: 'muestra-crema', title: 'Muestra de crema', variants: [{ id: 4001, title: 'Default Title', price: 0, available: false }] },
+  // VISIBLE PERO NO COMPRABLE: $0, la tienda rechaza agregarlo.
+  { handle: 'tarjeta-cero', title: 'Tarjeta sin valor', rechazarAlAgregar: true, variants: [{ id: 5001, title: 'Default Title', price: 0, available: true }] },
 ];
 
-export type ModoTienda = 'normal' | 'captcha' | 'limite';
+/** Handles viejos que la tienda redirige (como hace Shopify al cambiar un handle). */
+const REDIRECCIONES: Record<string, string> = { 'kit-prueba-viejo': 'kit-prueba' };
+
+/** Lo que muestra el buscador. Incluye un resultado viejo que ya no existe (404). */
+const INDICE_BUSQUEDA: { handle: string; title: string }[] = [
+  ...PRODUCTOS.filter((p) => p.handle !== 'kit-prueba').map(({ handle, title }) => ({ handle, title })),
+  { handle: 'kit-prueba-viejo', title: 'Kit de prueba' },
+  { handle: 'regalo-corporativo', title: 'Regalo corporativo' },
+];
+
+export type ModoTienda = 'normal' | 'captcha' | 'limite' | 'no-shopify';
 
 export interface Solicitud { t: number; metodo: string; ruta: string }
 
@@ -45,22 +76,24 @@ export interface TiendaEjemplo {
 
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
 const precio = (c: number) => `$${(c / 100).toFixed(2)} MXN`;
+const normalizar = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
 
 function plantilla(titulo: string, cuerpo: string) {
   return `<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${esc(titulo)} – Tienda Ejemplo</title>
 <style>
 body{font-family:system-ui,sans-serif;margin:0;color:#222}
-header{background:#1d2939;color:#fff;padding:12px 20px;display:flex;justify-content:space-between}
+header{background:#1d2939;color:#fff;padding:12px 20px;display:flex;justify-content:space-between;gap:12px}
 header a{color:#fff}
 main{max-width:960px;margin:auto;padding:20px;display:grid;gap:24px;grid-template-columns:1fr 1fr}
 .foto{aspect-ratio:1;background:linear-gradient(135deg,#e0e7ff,#fce7f3);border-radius:8px}
+.price{font-size:22px;font-weight:600}
 button{padding:14px 20px;font-size:16px;border:0;border-radius:6px;background:#111;color:#fff;width:100%;margin-top:10px}
 button[disabled]{background:#999}
 .pago{background:#5a31f4}
 table{width:100%;border-collapse:collapse}td{padding:8px;border-bottom:1px solid #ddd}
 @media (max-width:700px){main{grid-template-columns:1fr}}
-</style></head><body><header><a href="/">Tienda Ejemplo</a><a href="/cart">Carrito</a></header>${cuerpo}</body></html>`;
+</style></head><body><header><a href="/">Tienda Ejemplo</a><form action="/search"><input name="q" placeholder="Buscar" aria-label="Buscar"></form><a href="/cart">Carrito</a></header>${cuerpo}</body></html>`;
 }
 
 function paginaProducto(p: Producto, idVariante?: number) {
@@ -71,7 +104,7 @@ function paginaProducto(p: Producto, idVariante?: number) {
       : `<input type="hidden" name="id" value="${v.id}">`;
   return plantilla(
     p.title,
-    `<main><div class="foto"></div><div><h1>${esc(p.title)}</h1><p class="price">${precio(v.price)}</p>
+    `<main><div class="foto"></div><div><h1>${esc(p.title)}</h1>${p.sinPrecio ? '' : `<p class="price">${precio(v.price)}</p>`}
 <form method="post" action="/cart/add">${opciones}<input type="hidden" name="quantity" value="1">
 <button type="submit" name="add"${v.available ? '' : ' disabled'}>${v.available ? 'Agregar al carrito' : 'Agotado'}</button></form>
 <div class="shopify-payment-button"><button class="pago" type="button" onclick="location.href='/checkouts/c/ejemplo'">Comprar ahora</button></div>
@@ -103,6 +136,12 @@ export function iniciarTienda(opciones: { puerto?: number; modo?: ModoTienda } =
     };
     const json = (o: unknown, estado = 200) => enviar(estado, 'application/json', JSON.stringify(o));
     const html = (h: string, estado = 200) => enviar(estado, 'text/html; charset=utf-8', h);
+    const redirigir = (a: string) => enviar(301, 'text/plain', '', { Location: a });
+
+    if (modo === 'no-shopify') {
+      if (u.pathname === '/') return html(plantilla('Otra plataforma', '<main><h1>Tienda en otra plataforma</h1></main>'));
+      return html(plantilla('No encontrado', '<main><h1>404</h1></main>'), 404);
+    }
 
     // Carrito por cookie, como Shopify.
     let token = /(?:^|; )cart=([^;]+)/.exec(req.headers.cookie ?? '')?.[1];
@@ -132,18 +171,47 @@ export function iniciarTienda(opciones: { puerto?: number; modo?: ModoTienda } =
         const { p, v } = variante(id)!;
         return { variant_id: id, product_title: p.title, variant_title: p.variants.length > 1 ? v.title : null, price: v.price, final_line_price: v.price * cantidad, quantity: cantidad };
       });
-      return { item_count: items.reduce((a, i) => a + i.quantity, 0), currency: 'MXN', total_price: items.reduce((a, i) => a + i.final_line_price, 0), items };
+      return { token, item_count: items.reduce((a, i) => a + i.quantity, 0), currency: 'MXN', total_price: items.reduce((a, i) => a + i.final_line_price, 0), items };
     };
+    const comoJson = (p: Producto) => ({ handle: p.handle, title: p.title, tags: p.tags ?? [], type: p.product_type ?? '', variants: p.variants });
 
     let m: RegExpExecArray | null;
-    if (u.pathname === '/products.json') return json({ products: PRODUCTOS.map(({ handle, title, variants }) => ({ handle, title, variants })) });
+    if (u.pathname === '/products.json') {
+      // Paginado como Shopify: limit (máx. 250) y page.
+      const limite = Math.min(Number(u.searchParams.get('limit') ?? 30), 250);
+      const pagina = Number(u.searchParams.get('page') ?? 1);
+      const visibles = PRODUCTOS.filter((p) => !p.oculto).slice((pagina - 1) * limite, pagina * limite);
+      return json({
+        products: visibles.map((p) => ({
+          handle: p.handle,
+          title: p.title,
+          tags: p.tags ?? [],
+          product_type: p.product_type ?? '',
+          variants: p.variants.map((v) => ({ ...v, price: (v.price / 100).toFixed(2) })),
+        })),
+      });
+    }
+    if ((m = /^\/products\/([^/]+?)(\.js)?$/.exec(u.pathname)) && REDIRECCIONES[m[1]])
+      return redirigir(`/products/${REDIRECCIONES[m[1]]}${m[2] ?? ''}${u.search}`);
     if ((m = /^\/products\/([^/]+)\.js$/.exec(u.pathname))) {
       const p = buscar(m[1]);
-      return p ? json({ handle: p.handle, title: p.title, variants: p.variants }) : json({ status: 404, description: 'Not Found' }, 404);
+      return p ? json(comoJson(p)) : json({ status: 404, description: 'Not Found' }, 404);
     }
     if ((m = /^\/products\/([^/]+)$/.exec(u.pathname))) {
       const p = buscar(m[1]);
       return p ? html(paginaProducto(p, Number(u.searchParams.get('variant')) || undefined)) : html(plantilla('No encontrado', '<main><h1>404</h1></main>'), 404);
+    }
+    if (u.pathname === '/search') {
+      const q = normalizar(u.searchParams.get('q') ?? '').replace(/s$/, '');
+      const res = q ? INDICE_BUSQUEDA.filter((p) => normalizar(p.title).includes(q)) : [];
+      return html(
+        plantilla(
+          'Búsqueda',
+          `<main><div><h1>Resultados para “${esc(u.searchParams.get('q') ?? '')}”</h1>${
+            res.length ? `<ul>${res.map((p) => `<li><a href="/products/${p.handle}">${esc(p.title)}</a></li>`).join('')}</ul>` : '<p>Sin resultados.</p>'
+          }</div></main>`,
+        ),
+      );
     }
     if (u.pathname === '/cart.js') return json(cartJs());
     if (u.pathname === '/cart/clear.js' && req.method === 'POST') {
@@ -164,7 +232,7 @@ export function iniciarTienda(opciones: { puerto?: number; modo?: ModoTienda } =
       const filas = c.items.map((i) => `<tr><td>${esc(i.product_title)}${i.variant_title ? ` – ${esc(i.variant_title)}` : ''}</td><td>${i.quantity}</td><td>${precio(i.final_line_price)}</td></tr>`).join('');
       return html(plantilla('Carrito', `<main><div><h1>Carrito</h1>${c.item_count ? `<table>${filas}</table><p>Total: ${precio(c.total_price)}</p><form method="post" action="/cart"><button class="pago" name="checkout">Pagar</button></form>` : '<p>Tu carrito está vacío.</p>'}</div></main>`));
     }
-    if (u.pathname === '/') return html(plantilla('Inicio', `<main><div><h1>Productos</h1><ul>${PRODUCTOS.map((p) => `<li><a href="/products/${p.handle}">${esc(p.title)}</a></li>`).join('')}</ul></div></main>`));
+    if (u.pathname === '/') return html(plantilla('Inicio', `<main><div><h1>Productos</h1><ul>${PRODUCTOS.filter((p) => !p.oculto).map((p) => `<li><a href="/products/${p.handle}">${esc(p.title)}</a></li>`).join('')}</ul></div></main>`));
     return html(plantilla('No encontrado', '<main><h1>404</h1></main>'), 404);
   });
 
@@ -177,7 +245,11 @@ export function iniciarTienda(opciones: { puerto?: number; modo?: ModoTienda } =
         solicitudes,
         visitasPago,
         carritos,
-        cerrar: () => new Promise((fin) => { servidor.closeAllConnections(); servidor.close(() => fin()); }),
+        cerrar: () =>
+          new Promise((fin) => {
+            servidor.closeAllConnections();
+            servidor.close(() => fin());
+          }),
       });
     });
   });

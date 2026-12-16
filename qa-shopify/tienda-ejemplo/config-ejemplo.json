@@ -4,8 +4,10 @@
     { "termino": "camiseta", "palabrasEsperadas": ["camiseta"] },
     { "termino": "zzzz-inexistente" }
   ],
-  "productos": ["camiseta-basica", "calcetas-regalo", "/products/llavero-promo"],
-  "descubrirProductos": { "activo": true, "limite": 20 },
+  "productos": ["camiseta-basica"],
+  "palabrasClave": ["REGALO", "BONIFICACIÓN", "TESTER", "MUESTRA", "PRUEBA"],
+  "exclusiones": ["a prueba de"],
+  "paginasCatalogo": 4,
   "umbralPrecio": 1,
   "ritmo": { "pausaMinMs": 300, "variacionMs": 100 }
 }

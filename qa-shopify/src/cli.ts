@@ -6,13 +6,14 @@ import { revisarTienda } from './ejecutar.ts';
 import { cambiarEstado, leerEjecucion } from './hallazgos.ts';
 import { generarReporte } from './reporte.ts';
 import { REVISIONES, buscarRevisiones } from './revisiones/index.ts';
-import type { Dispositivo, Hallazgo } from './tipos.ts';
+import { NoEsShopify } from './sesion.ts';
+import type { Dispositivo, Ejecucion, Hallazgo } from './tipos.ts';
 
 const AYUDA = `qa-shopify — QA interno para tiendas Shopify
 
 Uso:
   qa-shopify revisar --url <tienda> --config <archivo.json> [--revision <id>] [--dispositivos movil,escritorio] [--salida resultados]
-  qa-shopify hallazgos --ejecucion <carpeta>             Lista los hallazgos y su estado
+  qa-shopify hallazgos --ejecucion <carpeta>             Lista la clasificación de productos y los hallazgos
   qa-shopify verificar --ejecucion <carpeta>             Revisa uno por uno los "por verificar" (a=aprobar, d=descartar, s=saltar)
   qa-shopify aprobar   --ejecucion <carpeta> H-001 ...   [--nota "texto"]
   qa-shopify descartar --ejecucion <carpeta> H-002 ...   [--nota "texto"]
@@ -26,6 +27,15 @@ const DISPOSITIVOS: Record<string, Dispositivo> = { movil: 'móvil', móvil: 'm�
 
 function resumen(h: Hallazgo) {
   return `${h.id}  [${h.estado}]  ${h.severidad.padEnd(7)} ${h.dispositivo.padEnd(10)} ${h.titulo}`;
+}
+
+function tablaClasificacion(ej: Ejecucion) {
+  console.log('\nClasificación de productos:');
+  if (!ej.clasificaciones.length) return console.log('  (ninguno evaluado)');
+  for (const c of ej.clasificaciones) {
+    const disp = (c.dispositivo ?? '—').padEnd(10);
+    console.log(`  ${c.clasificacion.padEnd(26)} ${disp} ${c.producto}${c.hallazgo ? ` → ${c.hallazgo}` : ''}\n      ${c.motivo}`);
+  }
 }
 
 async function main(argv: string[]) {
@@ -60,7 +70,23 @@ async function main(argv: string[]) {
         if (!x) throw new Error(`Dispositivo desconocido "${d}". Usa movil y/o escritorio.`);
         return x;
       });
-      const r = await revisarTienda({ url, config, revisiones: buscarRevisiones(v.revision), dispositivos, carpetaSalida: v.salida! });
+      let r;
+      try {
+        r = await revisarTienda({ url, config, revisiones: buscarRevisiones(v.revision), dispositivos, carpetaSalida: v.salida! });
+      } catch (e) {
+        if (e instanceof NoEsShopify) {
+          console.error(`Aviso: ${e.message}`);
+          process.exitCode = 3;
+          return;
+        }
+        throw e;
+      }
+      if (!r.carpeta) {
+        console.error(`\nATENCIÓN: ${r.bloqueo?.message ?? 'la revisión no pudo empezar.'}`);
+        process.exitCode = 2;
+        return;
+      }
+      tablaClasificacion(r.ejecucion);
       console.log(`\n${r.ejecucion.hallazgos.length} hallazgo(s) en estado "por verificar".`);
       console.log(`Carpeta: ${r.carpeta}`);
       console.log(`Siguiente paso: qa-shopify verificar --ejecucion "${r.carpeta}"`);
@@ -72,6 +98,8 @@ async function main(argv: string[]) {
     }
     case 'hallazgos': {
       const ej = await leerEjecucion(requiere('ejecucion'));
+      tablaClasificacion(ej);
+      console.log('\nHallazgos:');
       if (!ej.hallazgos.length) console.log('Sin hallazgos.');
       for (const h of ej.hallazgos) console.log(resumen(h));
       break;
@@ -99,9 +127,11 @@ async function main(argv: string[]) {
       };
       try {
         for (const h of pendientes) {
-          console.log(`\n${h.id} · ${h.titulo}\n  Severidad: ${h.severidad} · ${h.dispositivo}\n  URL: ${h.url}`);
+          console.log(`\n${h.id} · ${h.titulo}\n  Clasificación: ${h.clasificacion} · Severidad: ${h.severidad} · ${h.dispositivo}`);
+          console.log(`  URL: ${h.url}${h.urlFinal !== h.url ? `\n  URL final: ${h.urlFinal}` : ''}\n  Precio visible: ${h.precioVisible ?? 'no se muestra'}\n  ${h.origen}`);
           h.pasos.forEach((p, i) => console.log(`  ${i + 1}. ${p}`));
-          console.log(`  Esperado: ${h.esperado}\n  Actual:   ${h.actual}\n  Captura:  ${carpeta}/${h.captura}`);
+          console.log(`  Esperado: ${h.esperado}\n  Actual:   ${h.actual}`);
+          for (const c of h.capturas) console.log(`  Captura (${c.tipo}): ${carpeta}/${c.archivo}`);
           const r = (await preguntar('¿Aprobar (a), descartar (d) o saltar (s)? ')).trim().toLowerCase();
           if (r === 'a' || r === 'd') {
             const nota = (await preguntar('Nota opcional (Enter para omitir): ')).trim() || undefined;

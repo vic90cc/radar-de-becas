@@ -10,6 +10,14 @@ export class BloqueoDetectado extends Error {
   }
 }
 
+/** Se lanza cuando /cart.js no responde como un carrito de Shopify. */
+export class NoEsShopify extends Error {
+  constructor(detalle: string, public url: string) {
+    super(`La tienda no parece Shopify: ${url} ${detalle}. Esta herramienta solo revisa tiendas Shopify; no se hizo ninguna otra prueba.`);
+    this.name = 'NoEsShopify';
+  }
+}
+
 const PERFILES: Record<Dispositivo, Parameters<Browser['newContext']>[0]> = {
   // Se usa la emulación de Pixel 7 sin forzar otro motor de navegador.
   móvil: (({ defaultBrowserType: _ignorado, ...resto }) => resto)(devices['Pixel 7']),
@@ -77,13 +85,16 @@ export class Sesion {
     return new URL(ruta, this.base).toString();
   }
 
-  /** Navega con pausa previa y revisa si la respuesta es un bloqueo. */
-  async ir(ruta: string): Promise<Response | null> {
+  /**
+   * Navega con pausa previa y revisa si la respuesta es un bloqueo.
+   * Devuelve el código HTTP final y la URL donde terminó tras redirecciones.
+   */
+  async ir(ruta: string): Promise<{ estado: number; urlFinal: string; respuesta: Response | null }> {
     await this.ritmo.esperar();
-    const r = await this.pagina.goto(this.url(ruta), { waitUntil: 'domcontentloaded' });
+    const respuesta = await this.pagina.goto(this.url(ruta), { waitUntil: 'domcontentloaded' });
     await this.pagina.waitForLoadState('networkidle', { timeout: 8000 }).catch(() => {});
-    await this.comprobarBloqueo(r?.status());
-    return r;
+    await this.comprobarBloqueo(respuesta?.status());
+    return { estado: respuesta?.status() ?? 0, urlFinal: this.pagina.url(), respuesta };
   }
 
   /** Hace clic con pausa previa y espera a que la página se calme. */
@@ -121,6 +132,38 @@ export class Sesion {
     }
   }
 
+  /** Confirma que la tienda es Shopify consultando /cart.js. */
+  async detectarShopify(): Promise<CarritoShopify> {
+    const url = this.url('/cart.js');
+    let respuesta;
+    try {
+      respuesta = await this.json<Partial<CarritoShopify>>('/cart.js');
+    } catch (e) {
+      if (e instanceof BloqueoDetectado) throw e;
+      throw new Error(`No se pudo conectar con ${url}: ${(e as Error).message.split('\n')[0].replace(/^.*?: /, '')}`);
+    }
+    const { estado, datos } = respuesta;
+    if (estado !== 200) throw new NoEsShopify(`respondió HTTP ${estado}`, url);
+    const ok = datos && typeof datos.token === 'string' && typeof datos.item_count === 'number' && Array.isArray(datos.items);
+    if (!ok) throw new NoEsShopify('no devolvió un carrito de Shopify (faltan token, item_count o items)', url);
+    return datos as CarritoShopify;
+  }
+
+  /** Texto del primer precio visible en la página del producto, o null. */
+  async precioVisible(): Promise<string | null> {
+    const candidatos = this.pagina.locator(
+      'main [itemprop="price"], main [data-product-price], main .price, main .product__price, main .price-item, main [class*="price"], [itemprop="price"], .price',
+    );
+    const n = Math.min(await candidatos.count(), 15);
+    for (let i = 0; i < n; i++) {
+      const c = candidatos.nth(i);
+      if (!(await c.isVisible().catch(() => false))) continue;
+      const texto = (await c.innerText().catch(() => '')).replace(/\s+/g, ' ').trim();
+      if (/\d/.test(texto) && texto.length <= 80) return texto;
+    }
+    return null;
+  }
+
   async carrito(): Promise<CarritoShopify> {
     const { datos } = await this.json<CarritoShopify>('/cart.js');
     if (!datos) throw new Error('No se pudo leer /cart.js');
@@ -144,8 +187,9 @@ export class Sesion {
 }
 
 export interface CarritoShopify {
+  token: string;
   item_count: number;
   currency: string;
   total_price: number;
-  items: { variant_id: number; product_title: string; variant_title: string | null; price: number; final_line_price: number; quantity: number }[];
+  items: { variant_id: number; product_id?: number; product_title: string; variant_title: string | null; price: number; final_line_price: number; quantity: number }[];
 }

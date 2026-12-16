@@ -11,8 +11,11 @@ revisar  →  hallazgos "por verificar"  →  verificar / aprobar / descartar  �
 ```
 
 1. **revisar**: recibe la URL de la tienda y un JSON de configuración (agencia, logo,
-   búsquedas, productos). Abre dos navegadores aislados, móvil (Pixel 7) y escritorio
-   (1366×900), uno después del otro, y corre las revisiones elegidas.
+   búsquedas, productos). Primero confirma que la tienda es **Shopify** consultando
+   `/cart.js` (debe devolver un carrito con `token`, `item_count` e `items`); si no,
+   avisa y termina (código 3) sin crear carpeta ni hacer otra solicitud. Luego abre dos
+   navegadores aislados, móvil (Pixel 7) y escritorio (1366×900), uno después del
+   otro, y corre las revisiones elegidas.
 2. Cada hallazgo se guarda con: id, severidad, dispositivo, URL, pasos, resultado
    esperado, resultado actual, captura, fecha y estado **"por verificar"**.
 3. **verificar / aprobar / descartar**: una persona decide. Nada pasa al reporte sin
@@ -24,14 +27,36 @@ revisar  →  hallazgos "por verificar"  →  verificar / aprobar / descartar  �
 
 | # | Id | Qué revisa | Estado |
 |---|----|-----------|--------|
-| 1 | `precio-minimo` | Productos de $0 o $1 (umbral configurable) que se pueden agregar al carrito | **Hecha** |
+| 1 | `productos-internos` | Productos internos (REGALO, BONIFICACIÓN, TESTER, MUESTRA, PRUEBA) o de $0/$1 | **Hecha** |
 | 2 | `busqueda` | Búsquedas sin resultados o con resultados irrelevantes (por palabras esperadas) | Pendiente de visto bueno |
 | 3 | `variante-sin-opcion` | Productos con variantes que se agregan sin elegir opción | Pendiente de visto bueno |
 | 4 | `precio-carrito` | Diferencia entre el precio mostrado en el producto y el del carrito | Pendiente de visto bueno |
 | 5 | `promesas` | Promesas de envío o descuento (banners, producto) contra políticas y carrito | Pendiente de visto bueno |
 
+### Revisión 1 en detalle
+
+1. **Candidatos**: lee `/products.json` por páginas de 250 y busca cada palabra clave en
+   el buscador de la tienda (`/search?q=…&type=product`). Compara título, handle, tipo y
+   etiquetas sin acentos y aceptando plurales; las frases de `exclusiones` ("a prueba de
+   agua") no cuentan. También es candidato todo producto con alguna variante de precio
+   menor o igual al umbral. Lo encontrado solo en el buscador o en la configuración se
+   confirma con `/products/<handle>.js`, que además une handles viejos con el actual.
+2. **Descartados sin abrir**: falsos positivos, productos que no son internos ni baratos
+   y resultados del buscador que ya no existen (404). Quedan anotados con su motivo.
+3. **En cada dispositivo** abre cada candidato (la variante disponible más barata),
+   guarda la URL final tras redirecciones, el precio visible (o que no hay) y una captura;
+   luego pulsa "Agregar al carrito" y revisa `/cart.js`.
+4. **Clasificación**:
+   - **comprable**: entró al carrito *y* hay captura del carrito mostrándolo. Sin esa
+     captura nunca se guarda como comprable (se valida al guardar y al generar el reporte).
+     Severidad: crítica a $0, alta hasta el umbral, media si solo es por palabra clave.
+   - **visible pero no comprable**: la página es pública pero no hay botón, está
+     deshabilitado o la tienda no lo agrega. Severidad baja.
+   - **descartado**: no aplica, 404 o redirige fuera del producto. No genera hallazgo.
+5. Vacía el carrito tras cada producto y al terminar cada dispositivo.
+
 Cada revisión es un módulo en `src/revisiones/` con la misma interfaz
-(`ejecutar({ sesion, config, productos, registrar, log })`), así que agregar las
+(`preparar()` una vez por ejecución y `ejecutar()` por dispositivo), así que agregar las
 demás no cambia el resto de la herramienta.
 
 ## Límites (aplican a todas las revisiones)
@@ -50,6 +75,7 @@ demás no cambia el resto de la herramienta.
 ## Pruebas
 
 Tienda local de ejemplo (`tienda-ejemplo/servidor.ts`) que imita las rutas públicas
-de Shopify (`/products/<handle>(.js)`, `/products.json`, `/cart`, `/cart.js`,
-`/cart/add`, `/cart/clear.js`) con errores sembrados, más modos `captcha` y `limite`
-para probar los límites. `npm test` corre todo de punta a punta.
+de Shopify (`/products/<handle>(.js)`, `/products.json`, `/search`, `/cart`, `/cart.js`,
+`/cart/add`, `/cart/clear.js`) con casos sembrados (producto oculto que solo sale en el
+buscador, handle viejo con redirección, resultado 404, "a prueba de agua", producto sin
+precio visible, agotado, rechazado), más modos `captcha`, `limite` y `no-shopify`. `npm test` corre todo de punta a punta.

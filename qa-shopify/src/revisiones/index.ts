@@ -1,4 +1,4 @@
-import { precioMinimo } from './precio-minimo.ts';
+import { productosInternos } from './productos-internos.ts';
 import type { Revision } from './tipos.ts';
 
 /**
@@ -6,9 +6,9 @@ import type { Revision } from './tipos.ts';
  * búsquedas, variantes sin opción elegida, precio producto vs. carrito,
  * promesas de envío/descuento vs. políticas y carrito.
  */
-export const REVISIONES: Revision[] = [precioMinimo];
+export const REVISIONES: Revision<any>[] = [productosInternos];
 
-export function buscarRevisiones(ids?: string[]): Revision[] {
+export function buscarRevisiones(ids?: string[]): Revision<any>[] {
   if (!ids || ids.length === 0) return REVISIONES;
   return ids.map((id) => {
     const r = REVISIONES.find((x) => x.id === id);

@@ -22,7 +22,7 @@ async function comoDataUri(archivo: string): Promise<string> {
 /** Construye el HTML del reporte con SOLO los hallazgos aprobados. Imágenes incrustadas. */
 export async function construirHtml(carpeta: string, ej: Ejecucion): Promise<string> {
   const aprobados = ej.hallazgos
-    .filter((h) => h.estado === 'aprobado')
+    .filter((h) => h.estado === 'aprobado' && tieneEvidencia(h))
     .sort((a, b) => ORDEN.indexOf(a.severidad) - ORDEN.indexOf(b.severidad) || a.id.localeCompare(b.id));
 
   const logo = ej.agencia.logo ? await comoDataUri(ej.agencia.logo).catch(() => undefined) : undefined;
@@ -57,6 +57,7 @@ export async function construirHtml(carpeta: string, ej: Ejecucion): Promise<str
   dt { color: var(--suave); font-weight:600; }
   dd { margin:0; overflow-wrap:anywhere; }
   ol { margin:0; padding-left:20px; }
+  .capturas { display:grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap:16px; align-items:start; }
   figure { margin:12px 0 0; }
   figure img { max-width:100%; max-height:700px; border:1px solid var(--borde); border-radius:6px; display:block; }
   figcaption { color: var(--suave); font-size:.8rem; margin-top:4px; }
@@ -66,7 +67,8 @@ export async function construirHtml(carpeta: string, ej: Ejecucion): Promise<str
   @media print {
     main { padding: 0; }
     article + article { break-before: page; }
-    figure img { max-height: 165mm; width: auto; margin: 0 auto; }
+    .capturas { grid-template-columns: 1fr 1fr; }
+    figure img { max-height: 120mm; width: auto; max-width: 100%; margin: 0 auto; }
   }
 </style>
 </head>
@@ -96,24 +98,40 @@ ${ej.dispositivos.every((d) => ej.carritoVaciado?.[d]) ? 'El carrito de prueba s
 }
 
 async function ficha(carpeta: string, h: Hallazgo): Promise<string> {
-  const img = await comoDataUri(path.join(carpeta, h.captura)).catch(() => undefined);
+  const figuras = await Promise.all(
+    h.capturas.map(async (c) => {
+      const img = await comoDataUri(path.join(carpeta, c.archivo)).catch(() => undefined);
+      return img
+        ? `<figure><img src="${img}" alt="${esc(c.descripcion)}"><figcaption>${esc(c.descripcion)}.</figcaption></figure>`
+        : `<p class="meta">Captura no disponible: ${esc(c.descripcion)}.</p>`;
+    }),
+  );
   return `<article id="${esc(h.id)}">
   <h2>${esc(h.id)} · ${esc(h.titulo)}</h2>
   <div class="etiquetas">
     <span class="sev" style="background:${COLOR[h.severidad]}">Severidad ${esc(h.severidad)}</span>
+    <span>${esc(h.clasificacion[0].toUpperCase() + h.clasificacion.slice(1))}</span>
     <span>${NOMBRE_DISPOSITIVO[h.dispositivo]}</span>
     <span>Verificado</span>
   </div>
   <dl>
     <dt>URL</dt><dd><a href="${esc(h.url)}">${esc(h.url)}</a></dd>
+    ${h.urlFinal && h.urlFinal !== h.url ? `<dt>URL final</dt><dd><a href="${esc(h.urlFinal)}">${esc(h.urlFinal)}</a> (tras redirección)</dd>` : ''}
     <dt>Fecha</dt><dd>${esc(fechaLarga(h.fecha))}</dd>
+    <dt>Cómo se encontró</dt><dd>${esc(h.origen)}</dd>
+    <dt>Precio visible</dt><dd>${esc(h.precioVisible ?? 'No se muestra')}</dd>
     <dt>Pasos para reproducir</dt><dd><ol>${h.pasos.map((p) => `<li>${esc(p)}</li>`).join('')}</ol></dd>
     <dt>Resultado esperado</dt><dd>${esc(h.esperado)}</dd>
     <dt>Resultado actual</dt><dd>${esc(h.actual)}</dd>
     ${h.nota ? `<dt>Nota</dt><dd>${esc(h.nota)}</dd>` : ''}
   </dl>
-  ${img ? `<figure><img src="${img}" alt="Captura de ${esc(h.id)}"><figcaption>Captura en ${NOMBRE_DISPOSITIVO[h.dispositivo].toLowerCase()}.</figcaption></figure>` : '<p class="meta">Captura no disponible.</p>'}
+  <div class="capturas">${figuras.join('\n  ')}</div>
 </article>`;
+}
+
+/** "Comprable" sin captura del carrito nunca entra al reporte. */
+export function tieneEvidencia(h: Hallazgo): boolean {
+  return h.clasificacion !== 'comprable' || h.capturas.some((c) => c.tipo === 'carrito');
 }
 
 /** Genera reporte.html y reporte.pdf en la carpeta de la ejecución. */
@@ -137,7 +155,7 @@ export async function generarReporte(carpeta: string): Promise<{ html: string; p
   return {
     html: rutaHtml,
     pdf: rutaPdf,
-    aprobados: ej.hallazgos.filter((h) => h.estado === 'aprobado').length,
+    aprobados: ej.hallazgos.filter((h) => h.estado === 'aprobado' && tieneEvidencia(h)).length,
     pendientes: ej.hallazgos.filter((h) => h.estado === 'por verificar').length,
   };
 }
