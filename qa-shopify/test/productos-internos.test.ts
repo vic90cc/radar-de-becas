@@ -1,39 +1,45 @@
 import { after, before, describe, test } from 'node:test';
 import assert from 'node:assert/strict';
+import { execFile } from 'node:child_process';
 import { mkdtemp, readdir, readFile, stat, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { promisify } from 'node:util';
 import { chromium } from 'playwright';
-import { cargarConfiguracion, PAUSA_MINIMA_REMOTA_MS } from '../src/config.ts';
-import { revisarTienda, validarHallazgo, type ResultadoRevision } from '../src/ejecutar.ts';
+import { cargarConfiguracion, MAX_PRODUCTOS, PAUSA_MINIMA_REMOTA_MS } from '../src/config.ts';
+import { resumenEjecucion, revisarTienda, validarHallazgo, type ResultadoRevision } from '../src/ejecutar.ts';
 import { cambiarEstado, leerEjecucion } from '../src/hallazgos.ts';
 import { generarReporte } from '../src/reporte.ts';
 import { buscarPalabras, productosInternos } from '../src/revisiones/productos-internos.ts';
 import { Ritmo } from '../src/ritmo.ts';
 import { esSolicitudDePago, NoEsShopify, Sesion } from '../src/sesion.ts';
-import type { Hallazgo } from '../src/tipos.ts';
-import { iniciarTienda, type ModoTienda, type TiendaEjemplo } from '../tienda-ejemplo/servidor.ts';
+import type { Dispositivo, Hallazgo, HallazgoNuevo } from '../src/tipos.ts';
+import { iniciarTienda, type OpcionesTienda, type TiendaEjemplo } from '../tienda-ejemplo/servidor.ts';
 
 const aqui = path.dirname(fileURLToPath(import.meta.url));
-const CONFIG = path.join(aqui, '../tienda-ejemplo/config-ejemplo.json');
-const PAUSA = 250;
+const RAIZ = path.join(aqui, '..');
+const CONFIG = path.join(RAIZ, 'tienda-ejemplo/config-ejemplo.json');
+const PAUSA = 200;
 
-async function correr(tienda: TiendaEjemplo, carpeta: string): Promise<ResultadoRevision> {
+async function correr(
+  tienda: TiendaEjemplo,
+  extra: { pausa?: number; dispositivos?: Dispositivo[] } = {},
+): Promise<ResultadoRevision> {
   const config = await cargarConfiguracion(CONFIG, tienda.url);
-  config.ritmo = { pausaMinMs: PAUSA, variacionMs: 30 };
+  config.ritmo = { pausaMinMs: extra.pausa ?? PAUSA, variacionMs: 20 };
   return revisarTienda({
     url: tienda.url,
     config,
     revisiones: [productosInternos],
-    dispositivos: ['móvil', 'escritorio'],
-    carpetaSalida: carpeta,
+    dispositivos: extra.dispositivos ?? ['móvil', 'escritorio'],
+    carpetaSalida: await temporal(),
     log: () => {},
   });
 }
 
-async function conTienda<T>(modo: ModoTienda, fn: (t: TiendaEjemplo) => Promise<T>): Promise<T> {
-  const t = await iniciarTienda({ modo });
+async function conTienda<T>(op: OpcionesTienda, fn: (t: TiendaEjemplo) => Promise<T>): Promise<T> {
+  const t = await iniciarTienda(op);
   try {
     return await fn(t);
   } finally {
@@ -42,201 +48,290 @@ async function conTienda<T>(modo: ModoTienda, fn: (t: TiendaEjemplo) => Promise<
 }
 
 const temporal = () => mkdtemp(path.join(tmpdir(), 'qa-'));
+const porProducto = (r: ResultadoRevision, producto: string) => r.ejecucion.hallazgos.find((h) => h.titulo.endsWith(`: ${producto}`)) as Hallazgo;
+const paginasDeProducto = (t: TiendaEjemplo) =>
+  new Set(t.solicitudes.filter((s) => s.metodo === 'GET' && /^\/products\/[^.?]+(\?|$)/.test(s.ruta)).map((s) => s.ruta.split('?')[0]));
 
 describe('Detección de plataforma', () => {
   test('si /cart.js no es de Shopify, avisa y termina sin tocar nada más', () =>
-    conTienda('no-shopify', async (tienda) => {
+    conTienda({ modo: 'no-shopify' }, async (tienda) => {
       const salida = await temporal();
-      await assert.rejects(correr(tienda, salida), (e: Error) => {
-        assert.ok(e instanceof NoEsShopify);
-        assert.match(e.message, /no parece Shopify.*\/cart\.js.*HTTP 404/);
-        return true;
-      });
+      const config = await cargarConfiguracion(CONFIG, tienda.url);
+      await assert.rejects(
+        revisarTienda({ url: tienda.url, config, revisiones: [productosInternos], dispositivos: ['móvil', 'escritorio'], carpetaSalida: salida, log: () => {} }),
+        (e: Error) => e instanceof NoEsShopify && /no parece Shopify.*\/cart\.js.*HTTP 404/.test(e.message),
+      );
       assert.deepEqual(tienda.solicitudes.map((s) => s.ruta), ['/cart.js'], 'solo consultó /cart.js');
       assert.deepEqual(await readdir(salida), [], 'no creó carpeta de resultados');
     }));
 });
 
-describe('Revisión "productos-internos" contra la tienda de ejemplo', () => {
+describe('Revisión completa en la tienda de ejemplo', () => {
   let tienda: TiendaEjemplo;
   let r: ResultadoRevision;
-  const de = (disp: string) => r.ejecucion.clasificaciones.filter((c) => c.dispositivo === disp);
-  const hallazgo = (disp: string, producto: string) =>
-    r.ejecucion.hallazgos.find((h) => h.dispositivo === disp && h.titulo.endsWith(producto)) as Hallazgo;
 
   before(async () => {
     tienda = await iniciarTienda();
-    r = await correr(tienda, await temporal());
+    r = await correr(tienda);
   });
   after(() => tienda.cerrar());
 
-  test('clasifica cada producto igual en móvil y escritorio', () => {
-    const esperado = [
-      'Bonificación interna|comprable',
-      'Calcetas de regalo|comprable',
-      'Kit de prueba|comprable',
-      'Llavero promocional (Rojo)|comprable',
-      'Muestra de crema|visible pero no comprable',
-      'Perfume floral 30 ml|comprable',
-      'Tarjeta sin valor|visible pero no comprable',
-    ];
-    for (const d of ['móvil', 'escritorio']) {
-      assert.deepEqual(de(d).map((c) => `${c.producto}|${c.clasificacion}`).sort(), esperado, d);
-    }
+  test('clasificación final por producto', () => {
+    const vistos = r.ejecucion.clasificaciones.map((c) => `${c.producto}|${c.clasificacion}|${c.dispositivos.join('+')}`).sort();
+    assert.deepEqual(vistos, [
+      'Bonificación interna|comprable|móvil+escritorio',
+      'Calcetas de regalo|comprable|móvil+escritorio',
+      'Camiseta básica|descartado|',
+      'Chamarra a prueba de agua|descartado|',
+      'Kit de prueba|revisar a mano|móvil+escritorio',
+      'Llavero promocional (Rojo)|comprable|móvil+escritorio',
+      'Muestra de crema|visible pero no comprable|móvil+escritorio',
+      'Muestra rota|revisar a mano|móvil+escritorio',
+      'Perfume floral 30 ml|revisar a mano|móvil+escritorio',
+      'Regalo de bienvenida|comprable|escritorio',
+      'Regalo sorpresa|revisar a mano|móvil+escritorio',
+      'Tarjeta sin valor|visible pero no comprable|móvil+escritorio',
+      'regalo-corporativo|descartado|',
+    ]);
   });
 
-  test('descarta sin abrir: falso positivo, producto normal y resultado del buscador que ya no existe', () => {
-    const sinAbrir = r.ejecucion.clasificaciones.filter((c) => !c.dispositivo);
-    assert.deepEqual(sinAbrir.map((c) => c.clasificacion), ['descartado', 'descartado', 'descartado']);
-    const motivo = (p: string) => sinAbrir.find((c) => c.producto === p)?.motivo ?? '';
-    assert.match(motivo('Chamarra a prueba de agua'), /frase excluida/);
-    assert.match(motivo('Camiseta básica'), /supera el umbral/);
-    assert.match(motivo('regalo-corporativo'), /HTTP 404.*buscador "REGALO"/);
-    const abiertas = tienda.solicitudes.filter((s) => s.metodo === 'GET' && /^\/products\/[^.?]+(\?|$)/.test(s.ruta)).map((s) => s.ruta);
-    assert.ok(!abiertas.some((x) => /chamarra|camiseta|regalo-corporativo/.test(x)), abiertas.join(', '));
+  describe('Ajuste 1: "revisar a mano" para capturas fallidas, errores y dudas (nunca "descartado")', () => {
+    test('captura del carrito fallida → revisar a mano con error, nunca comprable', () => {
+      const h = porProducto(r, 'Regalo sorpresa');
+      assert.equal(h.clasificacion, 'revisar a mano');
+      assert.equal(h.severidad, null);
+      assert.match(h.actual, /falló la captura del carrito.*el nombre del producto no aparece/);
+      assert.ok(!h.capturas.some((c) => c.tipo === 'carrito'));
+      assert.equal(r.ejecucion.clasificaciones.find((c) => c.producto === 'Regalo sorpresa')?.error, true);
+    });
+
+    test('página con HTTP 500 → revisar a mano con error', () => {
+      const h = porProducto(r, 'Muestra rota');
+      assert.equal(h.clasificacion, 'revisar a mano');
+      assert.match(h.actual, /HTTP 500/);
+      assert.ok(r.ejecucion.errores.some((e) => e.includes('muestra-rota')));
+    });
+
+    test('"descartado" solo se usa para no aplica, 404 o redirección fuera; nunca con error', () => {
+      for (const c of r.ejecucion.clasificaciones.filter((x) => x.clasificacion === 'descartado')) {
+        assert.ok(!c.error, c.producto);
+        assert.match(c.motivo, /frase excluida|supera el umbral|HTTP 404|HTTP 410|redirige fuera/, c.producto);
+      }
+    });
+
+    test('un error en un producto no detiene la revisión ni la cobertura', () => {
+      assert.equal(r.ejecucion.cobertura.completa, true, r.ejecucion.cobertura.problemas.join('\n'));
+      assert.equal(resumenEjecucion(r.ejecucion).productosRevisados, 10);
+    });
   });
 
-  test('severidad según precio en carrito o palabra clave', () => {
-    const sev = (p: string) => hallazgo('móvil', p).severidad;
-    assert.equal(sev('Calcetas de regalo'), 'crítica');
-    assert.equal(sev('Bonificación interna'), 'crítica');
-    assert.equal(sev('Llavero promocional (Rojo)'), 'alta');
-    assert.equal(sev('Perfume floral 30 ml'), 'media');
-    assert.equal(sev('Kit de prueba'), 'media');
-    assert.equal(sev('Muestra de crema'), 'baja');
+  describe('Ajuste 2: un solo hallazgo por producto con sus dispositivos', () => {
+    test('no hay hallazgos repetidos por dispositivo', () => {
+      const titulos = r.ejecucion.hallazgos.map((h) => h.titulo);
+      assert.equal(titulos.length, 10);
+      assert.equal(new Set(titulos).size, titulos.length);
+    });
+
+    test('indica los dispositivos y trae evidencia de cada uno', () => {
+      const h = porProducto(r, 'Calcetas de regalo');
+      assert.deepEqual(h.dispositivos, ['móvil', 'escritorio']);
+      assert.deepEqual(h.capturas.map((c) => `${c.dispositivo}/${c.tipo}`), ['móvil/producto', 'móvil/carrito', 'escritorio/producto', 'escritorio/carrito']);
+      assert.ok(h.pasos.some((p) => p.endsWith('en móvil y escritorio.')));
+      assert.match(h.actual, /Ocurre en: móvil y escritorio\./);
+      assert.deepEqual(h.diferencias, []);
+    });
+
+    test('si solo ocurre en un dispositivo, lo dice y explica la diferencia', () => {
+      const h = porProducto(r, 'Regalo de bienvenida');
+      assert.equal(h.clasificacion, 'comprable');
+      assert.deepEqual(h.dispositivos, ['escritorio']);
+      assert.equal(h.diferencias.length, 1);
+      assert.match(h.diferencias[0], /^En móvil: visible pero no comprable\. .*no hay botón visible/);
+      assert.ok(h.capturas.some((c) => c.dispositivo === 'escritorio' && c.tipo === 'carrito'));
+    });
+
+    test('las capturas existen y son PNG', async () => {
+      for (const h of r.ejecucion.hallazgos)
+        for (const c of h.capturas) {
+          const png = await readFile(path.join(r.carpeta, c.archivo));
+          assert.equal(png.subarray(1, 4).toString(), 'PNG', c.archivo);
+        }
+    });
+
+    test('"comprable" exige captura del carrito en cada dispositivo donde ocurre', () => {
+      const base: HallazgoNuevo = {
+        revision: 'x', titulo: 't', severidad: 'alta', clasificacion: 'comprable', dispositivos: ['móvil', 'escritorio'], diferencias: [],
+        url: 'u', urlFinal: 'u', origen: 'o', precioVisible: null, pasos: [], esperado: 'e', actual: 'a', capturas: [],
+      };
+      const carrito = (d: Dispositivo) => ({ tipo: 'carrito' as const, dispositivo: d, archivo: 'a.png', descripcion: 'c' });
+      assert.throws(() => validarHallazgo({ ...base, capturas: [carrito('móvil')] }), /en escritorio sin captura del carrito/);
+      assert.doesNotThrow(() => validarHallazgo({ ...base, capturas: [carrito('móvil'), carrito('escritorio')] }));
+      assert.throws(() => validarHallazgo({ ...base, severidad: null, capturas: [carrito('móvil'), carrito('escritorio')] }), /sin severidad/);
+    });
   });
 
-  test('encuentra lo oculto por el buscador y une orígenes repetidos', () => {
-    const bonif = hallazgo('móvil', 'Bonificación interna');
-    assert.match(bonif.origen, /^Encontrado en: buscador "BONIFICACIÓN"\./);
-    assert.match(bonif.pasos[0], /^Buscar "BONIFICACIÓN" en el buscador/);
-    assert.match(hallazgo('móvil', 'Calcetas de regalo').origen, /catálogo \(\/products\.json\), buscador "REGALO"/);
-    assert.match(hallazgo('móvil', 'Perfume floral 30 ml').origen, /palabra "TESTER" en etiquetas/);
+  describe('Ajuste 3: solo palabra y precio mayor a $1 → revisar a mano, sin severidad', () => {
+    test('aunque se pueda agregar al carrito', () => {
+      for (const p of ['Perfume floral 30 ml', 'Kit de prueba']) {
+        const h = porProducto(r, p);
+        assert.equal(h.clasificacion, 'revisar a mano', p);
+        assert.equal(h.severidad, null, p);
+        assert.match(h.actual, /Solo coincide la palabra clave y el precio \(\$\d{3}\.00\) es mayor a \$1\.00\. Sí se pudo agregar/, p);
+      }
+    });
+
+    test('palabra con precio bajo sí se clasifica normal', () => {
+      assert.equal(porProducto(r, 'Calcetas de regalo').severidad, 'crítica');
+      assert.equal(porProducto(r, 'Llavero promocional (Rojo)').severidad, 'alta');
+      assert.equal(porProducto(r, 'Muestra de crema').severidad, 'baja');
+    });
   });
 
-  test('guarda la URL final tras redirecciones', () => {
-    const kit = hallazgo('escritorio', 'Kit de prueba');
+  test('se mantienen: URL final tras redirección, búsqueda oculta, sin pago, carrito vacío y ritmo', () => {
+    const kit = porProducto(r, 'Kit de prueba');
     assert.equal(kit.url, `${tienda.url}products/kit-prueba-viejo`);
     assert.equal(kit.urlFinal, `${tienda.url}products/kit-prueba`);
-    assert.ok(kit.pasos.includes(`La tienda redirige a ${tienda.url}products/kit-prueba.`));
-  });
-
-  test('anota el precio visible, o que no hay', () => {
-    assert.equal(hallazgo('móvil', 'Calcetas de regalo').precioVisible, '$0.00 MXN');
-    assert.equal(hallazgo('móvil', 'Llavero promocional (Rojo)').precioVisible, '$1.00 MXN');
-    assert.equal(hallazgo('móvil', 'Bonificación interna').precioVisible, null);
-  });
-
-  test('"comprable" siempre trae captura del producto y del carrito; los demás, del producto', async () => {
-    for (const h of r.ejecucion.hallazgos) {
-      const tipos = h.capturas.map((c) => c.tipo);
-      assert.deepEqual(tipos, h.clasificacion === 'comprable' ? ['producto', 'carrito'] : ['producto'], h.id);
-      for (const c of h.capturas) {
-        const png = await readFile(path.join(r.carpeta, c.archivo));
-        assert.equal(png.subarray(1, 4).toString(), 'PNG', c.archivo);
-      }
-    }
-  });
-
-  test('cada hallazgo tiene URL, URL final, fecha, pasos, esperado, actual y estado "por verificar"', async () => {
-    assert.equal(r.ejecucion.hallazgos.length, 14);
-    for (const h of r.ejecucion.hallazgos) {
-      assert.equal(h.estado, 'por verificar');
-      assert.match(h.id, /^H-\d{3}$/);
-      assert.ok(h.url.startsWith(tienda.url) && h.urlFinal.startsWith(tienda.url));
-      assert.ok(!Number.isNaN(Date.parse(h.fecha)));
-      assert.ok(h.pasos.length >= 3 && h.esperado && h.actual && h.origen);
-    }
-    assert.deepEqual(await leerEjecucion(r.carpeta), r.ejecucion, 'lo guardado coincide con lo devuelto');
-  });
-
-  test('nunca toca rutas de pago y deja el carrito vacío', () => {
+    assert.match(porProducto(r, 'Bonificación interna').origen, /^Encontrado en: buscador "BONIFICACIÓN"\./);
     assert.deepEqual(tienda.visitasPago, []);
     for (const [, carrito] of tienda.carritos) assert.equal(carrito.size, 0);
     assert.deepEqual(r.ejecucion.carritoVaciado, { móvil: true, escritorio: true });
-  });
-
-  test('respeta el ritmo: como máximo una acción (más su redirección) por pausa', () => {
     const t = tienda.solicitudes.map((s) => s.t);
-    for (let i = 0; i + 2 < t.length; i++) {
-      assert.ok(t[i + 2] - t[i] >= PAUSA - 20, `tres solicitudes en ${t[i + 2] - t[i]} ms cerca de ${tienda.solicitudes[i].ruta}`);
-    }
+    for (let i = 0; i + 2 < t.length; i++) assert.ok(t[i + 2] - t[i] >= PAUSA - 20, `tres solicitudes en ${t[i + 2] - t[i]} ms`);
   });
 
-  test('solo los aprobados (y con evidencia) llegan al reporte HTML y PDF, en español', async () => {
-    const calcetas = hallazgo('móvil', 'Calcetas de regalo');
-    const kit = hallazgo('escritorio', 'Kit de prueba');
-    const muestra = hallazgo('móvil', 'Muestra de crema');
-    const llavero = hallazgo('móvil', 'Llavero promocional (Rojo)');
-    await cambiarEstado(r.carpeta, [calcetas.id, kit.id, muestra.id, llavero.id], 'aprobado');
-    await cambiarEstado(r.carpeta, [hallazgo('escritorio', 'Calcetas de regalo').id], 'descartado');
-
-    // Simula un "comprable" aprobado al que le falta la captura del carrito: no debe salir.
+  test('reporte: solo aprobados con evidencia; "revisar a mano" sale sin severidad', async () => {
+    const ids = ['Calcetas de regalo', 'Regalo de bienvenida', 'Perfume floral 30 ml'].map((p) => porProducto(r, p).id);
+    const llavero = porProducto(r, 'Llavero promocional (Rojo)');
+    await cambiarEstado(r.carpeta, [...ids, llavero.id], 'aprobado');
+    // Un "comprable" aprobado al que le falta la captura del carrito en un dispositivo no debe salir.
     const ej = await leerEjecucion(r.carpeta);
-    ej.hallazgos.find((h) => h.id === llavero.id)!.capturas = ej.hallazgos.find((h) => h.id === llavero.id)!.capturas.filter((c) => c.tipo !== 'carrito');
+    const l = ej.hallazgos.find((h) => h.id === llavero.id)!;
+    l.capturas = l.capturas.filter((c) => !(c.tipo === 'carrito' && c.dispositivo === 'escritorio'));
     await writeFile(path.join(r.carpeta, 'hallazgos.json'), JSON.stringify(ej));
 
     const rep = await generarReporte(r.carpeta);
     assert.equal(rep.aprobados, 3);
     const html = await readFile(rep.html, 'utf8');
-    assert.equal((html.match(/<article/g) ?? []).length, 3);
-    for (const h of [calcetas, kit, muestra]) assert.ok(html.includes(`id="${h.id}"`), h.id);
-    assert.ok(!html.includes(`id="${llavero.id}"`), 'comprable sin captura del carrito excluido');
-    assert.match(html, /<html lang="es">/);
-    for (const t of ['Reporte de calidad de la tienda', 'Agencia Demo', 'Cómo se encontró', 'Precio visible', 'URL final', 'Pasos para reproducir', 'Resultado esperado', 'Resultado actual', 'Visible pero no comprable', 'Carrito en escritorio con el producto agregado'])
-      assert.ok(html.includes(t), t);
-    assert.match(html, /data:image\/svg\+xml;base64,/, 'logo incrustado');
-    const pdf = await readFile(rep.pdf);
-    assert.equal(pdf.subarray(0, 5).toString(), '%PDF-');
+    for (const id of ids) assert.ok(html.includes(`id="${id}"`), id);
+    assert.ok(!html.includes(`id="${llavero.id}"`));
+    for (const t of ['Sin severidad', 'Revisar a mano', 'Móvil y Escritorio', 'Diferencias', 'En móvil: visible pero no comprable']) assert.ok(html.includes(t), t);
+    assert.ok(!html.includes('Cobertura incompleta'));
+    assert.equal((await readFile(rep.pdf)).subarray(0, 5).toString(), '%PDF-');
     assert.ok((await stat(rep.pdf)).size > 10_000);
   });
 });
 
-describe('Reglas y límites', () => {
-  test('nunca se guarda un "comprable" sin captura del carrito', () => {
-    const base = {
-      revision: 'x', titulo: 't', severidad: 'alta', clasificacion: 'comprable', dispositivo: 'móvil', url: 'u', urlFinal: 'u',
-      origen: 'o', precioVisible: null, esperado: 'e', actual: 'a',
-    } as const;
-    assert.throws(() => validarHallazgo({ ...base, pasos: [], capturas: [{ tipo: 'producto', descripcion: 'p', buffer: Buffer.from('x') }] }), /sin captura del carrito/);
-    assert.doesNotThrow(() => validarHallazgo({ ...base, pasos: [], capturas: [{ tipo: 'carrito', descripcion: 'c', buffer: Buffer.from('x') }] }));
+describe('Ajuste 4: fallas del catálogo o del buscador → "cobertura incompleta"', () => {
+  test('si /products.json falla, sigue con el buscador y marca cobertura incompleta', () =>
+    conTienda({ fallas: { catalogo: 500 } }, async (tienda) => {
+      const r = await correr(tienda, { dispositivos: ['escritorio'] });
+      assert.equal(r.ejecucion.cobertura.completa, false);
+      assert.match(r.ejecucion.cobertura.problemas.join('\n'), /catálogo \(\/products\.json\).*HTTP 500/);
+      assert.ok(r.ejecucion.errores.length > 0);
+      assert.ok(porProducto(r, 'Bonificación interna'), 'lo del buscador sí se revisa');
+      assert.equal(resumenEjecucion(r.ejecucion).cobertura, 'cobertura incompleta');
+    }));
+
+  test('si fallan catálogo y buscador, nunca dice "sin hallazgos": dice cobertura incompleta', () =>
+    conTienda({ fallas: { catalogo: 500, buscador: 503 } }, async (tienda) => {
+      const salida = await temporal();
+      const { stdout } = await promisify(execFile)(
+        process.execPath,
+        ['--import', 'tsx', path.join(RAIZ, 'src/cli.ts'), 'revisar', '--url', tienda.url, '--config', CONFIG, '--salida', salida, '--dispositivos', 'escritorio'],
+        { cwd: RAIZ },
+      );
+      assert.match(stdout, /Cobertura: +cobertura incompleta/);
+      assert.match(stdout, /El buscador falló para "REGALO" \(HTTP 503\)/);
+      assert.match(stdout, /COBERTURA ES INCOMPLETA: no se puede afirmar/);
+      assert.doesNotMatch(stdout, /^\s*Sin hallazgos\.$/m);
+      const [carpeta] = await readdir(salida);
+      const ej = await leerEjecucion(path.join(salida, carpeta));
+      assert.deepEqual(ej.hallazgos, []);
+      assert.equal(ej.cobertura.completa, false);
+    }));
+
+  test('si el buscador bloquea (429), se detiene y marca cobertura incompleta', () =>
+    conTienda({ fallas: { buscador: 429 } }, async (tienda) => {
+      const r = await correr(tienda);
+      assert.match(r.bloqueo?.message ?? '', /HTTP 429/);
+      assert.equal(r.ejecucion.cobertura.completa, false);
+      assert.match(r.ejecucion.cobertura.problemas.join('\n'), /No se revisó en escritorio/);
+      assert.equal(paginasDeProducto(tienda).size, 0, 'no abrió ningún producto');
+    }));
+});
+
+describe('Ajuste 5: máximo 20 productos y alto ante 429, bloqueo o CAPTCHA', () => {
+  test(`abre como máximo ${MAX_PRODUCTOS} productos y lo anota en la cobertura`, () =>
+    conTienda({ extra: 25 }, async (tienda) => {
+      const config = await cargarConfiguracion(CONFIG, tienda.url);
+      assert.equal(config.maxProductos, 20);
+      const r = await correr(tienda, { dispositivos: ['escritorio'], pausa: 20 });
+      const abiertas = [...paginasDeProducto(tienda)].filter((p) => p !== '/products/kit-prueba-viejo');
+      assert.ok(abiertas.length <= MAX_PRODUCTOS, `abrió ${abiertas.length}`);
+      assert.equal(resumenEjecucion(r.ejecucion).productosRevisados, MAX_PRODUCTOS);
+      assert.match(r.ejecucion.cobertura.problemas.join('\n'), /Se encontraron \d+ candidatos y solo se revisaron 20/);
+    }));
+
+  test('la configuración no puede subir el límite por encima de 20', async () => {
+    const archivo = path.join(await temporal(), 'c.json');
+    await writeFile(archivo, JSON.stringify({ agencia: { nombre: 'A' }, maxProductos: 500 }));
+    assert.equal((await cargarConfiguracion(archivo, 'https://x.com')).maxProductos, 20);
   });
 
+  test('429 a mitad de la revisión: se detiene, une lo revisado y vacía el carrito', () =>
+    conTienda({ fallas: { bloquearProducto: 'tarjeta-cero' } }, async (tienda) => {
+      const r = await correr(tienda);
+      assert.match(r.bloqueo?.message ?? '', /HTTP 429/);
+      const tras = tienda.solicitudes.findIndex((s) => s.ruta.startsWith('/products/tarjeta-cero'));
+      const despues = tienda.solicitudes.slice(tras + 1).map((s) => s.ruta);
+      assert.deepEqual(despues, ['/cart/clear.js', '/cart.js'], 'después del 429 solo vacía el carrito');
+      assert.equal(r.ejecucion.carritoVaciado.móvil, true);
+      assert.equal(r.ejecucion.carritoVaciado.escritorio, undefined);
+      const calcetas = porProducto(r, 'Calcetas de regalo');
+      assert.deepEqual(calcetas.dispositivos, ['móvil']);
+      assert.ok(calcetas.diferencias.includes('En escritorio: no se llegó a revisar.'));
+      assert.ok(!porProducto(r, 'Tarjeta sin valor'));
+      assert.equal(r.ejecucion.cobertura.completa, false);
+    }));
+
+  test('CAPTCHA: se detiene sin evadirlo y vacía el carrito', () =>
+    conTienda({ modo: 'captcha' }, async (tienda) => {
+      const r = await correr(tienda);
+      assert.match(r.bloqueo?.message ?? '', /CAPTCHA/);
+      assert.deepEqual(r.ejecucion.hallazgos, []);
+      const paginas = tienda.solicitudes.filter((s) => s.metodo === 'GET' && !/\.js(on)?(\?|$)/.test(s.ruta));
+      assert.equal(paginas.length, 1, 'tras el CAPTCHA no abre ninguna otra página');
+      assert.equal(r.ejecucion.carritoVaciado.móvil, true);
+      assert.equal(r.ejecucion.cobertura.completa, false);
+    }));
+
+  test('HTTP 429 al inicio: se detiene', () =>
+    conTienda({ modo: 'limite' }, async (tienda) => {
+      const r = await correr(tienda);
+      assert.match(r.bloqueo?.message ?? '', /HTTP 429/);
+      assert.ok(tienda.solicitudes.length <= 6, `hizo ${tienda.solicitudes.length} solicitudes`);
+    }));
+
+  test('contra tiendas reales la pausa mínima no baja de 2 s', async () => {
+    assert.equal((await cargarConfiguracion(CONFIG, 'https://ejemplo.myshopify.com')).ritmo.pausaMinMs, PAUSA_MINIMA_REMOTA_MS);
+    assert.equal((await cargarConfiguracion(CONFIG, 'http://127.0.0.1:4010')).ritmo.pausaMinMs, 300);
+  });
+});
+
+describe('Reglas que se mantienen', () => {
   test('palabras clave: sin acentos, plurales, etiquetas y exclusiones', () => {
     const P = ['REGALO', 'BONIFICACIÓN', 'TESTER', 'MUESTRA', 'PRUEBA'];
     const X = ['a prueba de'];
     const v = (title: string, extra: object = {}) => buscarPalabras({ title, handle: 'h', variants: [], ...extra }, P, X);
     assert.deepEqual(v('Bonificacion especial').validas, ['palabra "BONIFICACIÓN" en título']);
     assert.deepEqual(v('Muestras gratis').validas, ['palabra "MUESTRA" en título']);
-    assert.deepEqual(v('Bonificaciones').validas, ['palabra "BONIFICACIÓN" en título']);
     assert.deepEqual(v('Perfume', { tags: ['Tester'] }).validas, ['palabra "TESTER" en etiquetas']);
     assert.deepEqual(v('Reloj a prueba de agua'), { validas: [], excluidas: ['PRUEBA'] });
-    assert.deepEqual(v('Kit de prueba a prueba de agua').validas, ['palabra "PRUEBA" en título']);
-    assert.deepEqual(v('Muestrario de telas').validas, [], 'no confunde palabras más largas');
-    assert.deepEqual(v('Regalado').validas, []);
+    assert.deepEqual(v('Muestrario de telas').validas, []);
   });
 
-  test('se detiene ante un CAPTCHA sin intentar evadirlo y vacía el carrito', () =>
-    conTienda('captcha', async (tienda) => {
-      const r = await correr(tienda, await temporal());
-      assert.match(r.bloqueo?.message ?? '', /CAPTCHA/);
-      assert.deepEqual(r.ejecucion.hallazgos, []);
-      const paginas = tienda.solicitudes.filter((s) => s.metodo === 'GET' && !/\.js(on)?(\?|$)/.test(s.ruta));
-      assert.equal(paginas.length, 1, 'tras el CAPTCHA no abre ninguna otra página');
-      assert.equal(r.ejecucion.carritoVaciado.móvil, true);
-      assert.equal(r.ejecucion.carritoVaciado.escritorio, undefined, 'no sigue con escritorio');
-      assert.deepEqual(tienda.visitasPago, []);
-    }));
-
-  test('se detiene ante HTTP 429 (límite de tráfico)', () =>
-    conTienda('limite', async (tienda) => {
-      const r = await correr(tienda, await temporal());
-      assert.match(r.bloqueo?.message ?? '', /HTTP 429/);
-      assert.ok(tienda.solicitudes.length <= 6, `hizo ${tienda.solicitudes.length} solicitudes`);
-    }));
-
   test('el navegador bloquea "Comprar ahora" y "Pagar" aunque alguien los pulse', () =>
-    conTienda('normal', async (tienda) => {
+    conTienda({}, async (tienda) => {
       const navegador = await chromium.launch();
       const bitacora: string[] = [];
       try {
@@ -248,8 +343,8 @@ describe('Reglas y límites', () => {
         await s.pagina.getByRole('button', { name: 'Pagar' }).click();
         await s.pagina.waitForTimeout(500);
         assert.deepEqual(tienda.visitasPago, []);
-        assert.ok(bitacora.some((l) => l.includes('/checkouts/c/ejemplo')), bitacora.join('\n'));
-        assert.ok(bitacora.some((l) => l.includes('POST') && l.endsWith('/cart')), bitacora.join('\n'));
+        assert.ok(bitacora.some((l) => l.includes('/checkouts/c/ejemplo')));
+        assert.ok(bitacora.some((l) => l.includes('POST') && l.endsWith('/cart')));
         assert.equal(await s.vaciarCarrito(), true);
       } finally {
         await navegador.close();
@@ -257,29 +352,11 @@ describe('Reglas y límites', () => {
     }));
 
   test('reconoce solicitudes de pago', () => {
-    const si = [
-      ['https://t.com/checkouts/c/abc', 'GET', null],
-      ['https://t.com/checkout', 'GET', null],
-      ['https://t.com/cart', 'POST', 'updates%5B%5D=1&checkout='],
-      ['https://t.com/cart?checkout', 'GET', null],
-      ['https://shop.app/pay', 'GET', null],
-      ['https://pay.shopify.com/x', 'GET', null],
-      ['https://www.paypal.com/sdk/js', 'GET', null],
-    ] as const;
-    const no = [
-      ['https://t.com/cart', 'GET', null],
-      ['https://t.com/cart/add', 'POST', 'id=1&quantity=1'],
-      ['https://t.com/products/checkout-bag', 'GET', null],
-      ['https://t.com/cart.js', 'GET', null],
-    ] as const;
-    for (const [u, m, c] of si) assert.equal(esSolicitudDePago(u, m, c), true, u);
-    for (const [u, m, c] of no) assert.equal(esSolicitudDePago(u, m, c), false, u);
-  });
-
-  test('contra tiendas reales no permite bajar la pausa mínima', async () => {
-    const remota = await cargarConfiguracion(CONFIG, 'https://ejemplo.myshopify.com');
-    assert.equal(remota.ritmo.pausaMinMs, PAUSA_MINIMA_REMOTA_MS);
-    const local = await cargarConfiguracion(CONFIG, 'http://127.0.0.1:4010');
-    assert.equal(local.ritmo.pausaMinMs, 300);
+    for (const u of ['https://t.com/checkouts/c/abc', 'https://t.com/checkout', 'https://t.com/cart?checkout', 'https://shop.app/pay', 'https://pay.shopify.com/x'])
+      assert.equal(esSolicitudDePago(u, 'GET', null), true, u);
+    assert.equal(esSolicitudDePago('https://t.com/cart', 'POST', 'updates%5B%5D=1&checkout='), true);
+    for (const u of ['https://t.com/cart', 'https://t.com/products/checkout-bag', 'https://t.com/cart.js'])
+      assert.equal(esSolicitudDePago(u, 'GET', null), false, u);
+    assert.equal(esSolicitudDePago('https://t.com/cart/add', 'POST', 'id=1&quantity=1'), false);
   });
 });

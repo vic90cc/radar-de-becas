@@ -14,10 +14,13 @@ export interface Configuracion {
   paginasCatalogo: number;
   /** Precio máximo (en la moneda de la tienda) que se considera sospechoso. */
   umbralPrecio: number;
+  /** Productos que se abren como máximo por tienda (tope duro: 20). */
+  maxProductos: number;
   ritmo: { pausaMinMs: number; variacionMs: number };
 }
 
 export const PAUSA_MINIMA_REMOTA_MS = 2000;
+export const MAX_PRODUCTOS = 20;
 export const PALABRAS_CLAVE = ['REGALO', 'BONIFICACIÓN', 'TESTER', 'MUESTRA', 'PRUEBA'];
 export const EXCLUSIONES = ['a prueba de'];
 
@@ -71,6 +74,7 @@ export async function cargarConfiguracion(archivo: string, urlTienda: string): P
     exclusiones: listaDeTextos(crudo.exclusiones, 'exclusiones', EXCLUSIONES),
     paginasCatalogo: Math.max(1, Math.min(Number(crudo.paginasCatalogo ?? 4), 20)),
     umbralPrecio: Number(crudo.umbralPrecio ?? 1),
+    maxProductos: Math.max(1, Math.min(Number(crudo.maxProductos ?? MAX_PRODUCTOS), MAX_PRODUCTOS)),
     ritmo,
   };
 }

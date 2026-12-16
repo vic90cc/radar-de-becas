@@ -46,14 +46,22 @@ revisar  →  hallazgos "por verificar"  →  verificar / aprobar / descartar  �
 3. **En cada dispositivo** abre cada candidato (la variante disponible más barata),
    guarda la URL final tras redirecciones, el precio visible (o que no hay) y una captura;
    luego pulsa "Agregar al carrito" y revisa `/cart.js`.
-4. **Clasificación**:
-   - **comprable**: entró al carrito *y* hay captura del carrito mostrándolo. Sin esa
-     captura nunca se guarda como comprable (se valida al guardar y al generar el reporte).
-     Severidad: crítica a $0, alta hasta el umbral, media si solo es por palabra clave.
+4. **Clasificación** (un solo hallazgo por producto, que indica en qué dispositivos ocurre;
+   si un dispositivo da otro resultado, va en "Diferencias"):
+   - **comprable**: entró al carrito *y* hay captura del carrito mostrándolo en cada
+     dispositivo donde ocurre. Severidad: crítica a $0, alta hasta $1.
    - **visible pero no comprable**: la página es pública pero no hay botón, está
      deshabilitado o la tienda no lo agrega. Severidad baja.
-   - **descartado**: no aplica, 404 o redirige fuera del producto. No genera hallazgo.
-5. Vacía el carrito tras cada producto y al terminar cada dispositivo.
+   - **revisar a mano** (sin severidad): solo coincide la palabra y el precio es mayor a
+     $1; captura fallida; error (HTTP 5xx, excepción); o resultado dudoso (precio del
+     carrito distinto al del catálogo). Nunca se usa "descartado" para esto.
+   - **descartado**: falso positivo, no es interno ni barato, 404 o redirige fuera del
+     producto. No genera hallazgo.
+5. **Cobertura**: si `/products.json` o el buscador fallan o bloquean, si el catálogo
+   tiene más páginas de las leídas, o si hay más de 20 candidatos, la ejecución queda
+   como **cobertura incompleta** (nunca "sin hallazgos").
+6. **Límites**: máximo 20 productos por tienda (los de precio bajo primero), con pausas;
+   se detiene ante 429, bloqueo o CAPTCHA, une lo revisado y vacía el carrito.
 
 Cada revisión es un módulo en `src/revisiones/` con la misma interfaz
 (`preparar()` una vez por ejecución y `ejecutar()` por dispositivo), así que agregar las
@@ -68,7 +76,9 @@ demás no cambia el resto de la herramienta.
   `/wallets`, al envío de "Pagar" del carrito y a dominios de pago (Shop Pay, PayPal,
   Stripe, Mercado Pago, Klarna, Afterpay). La herramienta no llena ningún campo.
 - **Sin evasión**: si aparece CAPTCHA, desafío, página de contraseña, HTTP 403 o 429,
-  la revisión se detiene, lo deja en la bitácora y termina con código 2. No reintenta.
+  la revisión se detiene, lo deja en la bitácora, marca cobertura incompleta y termina
+  con código 2. No reintenta.
+- **Máximo 20 productos por tienda** (tope duro; la configuración solo puede bajarlo).
 - **Carrito vacío al final**: se vacía antes de empezar, después de cada prueba y al
   final de cada dispositivo (aunque haya error o bloqueo), y se confirma que quedó en 0.
 

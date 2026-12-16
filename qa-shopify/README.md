@@ -23,6 +23,7 @@ npx playwright install chromium   # solo si tu equipo no tiene ya el navegador
   "exclusiones": ["a prueba de"],
   "paginasCatalogo": 4,
   "umbralPrecio": 1,
+  "maxProductos": 20,
   "ritmo": { "pausaMinMs": 3000, "variacionMs": 1500 }
 }
 ```
@@ -34,6 +35,7 @@ npx playwright install chromium   # solo si tu equipo no tiene ya el navegador
 - `exclusiones`: frases que anulan una coincidencia (por omisión, "a prueba de").
 - `paginasCatalogo`: páginas de 250 productos a leer de `/products.json` (1 a 20).
 - `umbralPrecio`: precio máximo, en la moneda de la tienda, que se considera sospechoso.
+- `maxProductos`: productos a abrir por tienda; tope duro de 20.
 - `busquedas`: se usarán en la revisión de búsquedas (pendiente).
 
 ## Uso
@@ -48,6 +50,13 @@ npm run qa -- verificar --ejecucion resultados/mi-tienda.com-2026-12-16T10-00-00
 
 ```bash
 npm run qa -- reporte --ejecucion resultados/mi-tienda.com-2026-12-16T10-00-00
+```
+
+Varias tiendas, una por una, con tabla resumen (productos revisados, comprables,
+visibles, revisar a mano, errores, cobertura y duración):
+
+```bash
+npm run qa -- lote --config config-tiendas.json tienda1.com tienda2.com
 ```
 
 Otros comandos: `hallazgos` (listar), `aprobar H-001 H-003 [--nota "..."]`,

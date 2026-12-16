@@ -6,7 +6,7 @@ import { guardarEjecucion } from './hallazgos.ts';
 import type { Herramientas, Revision } from './revisiones/tipos.ts';
 import { Ritmo } from './ritmo.ts';
 import { BloqueoDetectado, Sesion } from './sesion.ts';
-import type { Dispositivo, Ejecucion, Hallazgo, HallazgoNuevo } from './tipos.ts';
+import type { Dispositivo, Ejecucion, HallazgoNuevo } from './tipos.ts';
 
 export interface OpcionesRevision {
   url: string;
@@ -28,16 +28,23 @@ function nombreCarpeta(url: string, inicio: Date) {
   return `${new URL(url).host.replace(/[^a-z0-9.-]/gi, '_')}-${sello}`;
 }
 
-/** Regla dura: "comprable" nunca se guarda sin captura del carrito. */
+const mensaje = (e: unknown) => ((e as Error)?.message ?? String(e)).split('\n')[0];
+
+/** Regla dura: "comprable" exige captura del carrito en cada dispositivo donde ocurre. */
 export function validarHallazgo(h: HallazgoNuevo): void {
-  if (h.clasificacion === 'comprable' && !h.capturas.some((c) => c.tipo === 'carrito' && c.buffer.length > 0))
-    throw new Error(`Hallazgo "${h.titulo}" marcado como comprable sin captura del carrito; no se guarda.`);
+  if (h.clasificacion !== 'comprable') return;
+  if (h.dispositivos.length === 0) throw new Error(`Hallazgo "${h.titulo}" marcado como comprable sin dispositivo; no se guarda.`);
+  for (const d of h.dispositivos)
+    if (!h.capturas.some((c) => c.tipo === 'carrito' && c.dispositivo === d))
+      throw new Error(`Hallazgo "${h.titulo}" marcado como comprable en ${d} sin captura del carrito; no se guarda.`);
+  if (h.severidad === null) throw new Error(`Hallazgo comprable "${h.titulo}" sin severidad.`);
 }
 
 /**
  * 1. Confirma que la tienda es Shopify con /cart.js (si no, lanza NoEsShopify sin crear nada).
- * 2. Corre las revisiones en cada dispositivo, uno tras otro; todo hallazgo queda "por verificar".
- * 3. Pase lo que pase, al final intenta vaciar el carrito de cada sesión.
+ * 2. Corre las revisiones en cada dispositivo, uno tras otro. Se detiene ante 429, bloqueo o CAPTCHA.
+ * 3. Une los resultados de todos los dispositivos (aunque haya habido bloqueo); todo queda "por verificar".
+ * 4. Pase lo que pase, vacía el carrito de cada sesión.
  */
 export async function revisarTienda(op: OpcionesRevision): Promise<ResultadoRevision> {
   const log = op.log ?? ((m: string) => console.log(m));
@@ -47,7 +54,7 @@ export async function revisarTienda(op: OpcionesRevision): Promise<ResultadoRevi
   const navegador = await chromium.launch();
 
   const ej: Ejecucion = {
-    version: 2,
+    version: 3,
     tienda: base,
     plataforma: 'shopify',
     inicio: inicio.toISOString(),
@@ -56,6 +63,8 @@ export async function revisarTienda(op: OpcionesRevision): Promise<ResultadoRevi
     agencia: op.config.agencia,
     bitacora: [],
     carritoVaciado: {},
+    cobertura: { completa: true, problemas: [] },
+    errores: [],
     clasificaciones: [],
     hallazgos: [],
   };
@@ -63,17 +72,36 @@ export async function revisarTienda(op: OpcionesRevision): Promise<ResultadoRevi
     ej.bitacora.push(m);
     log(m);
   };
+  const incompleta = (m: string) => {
+    ej.cobertura.completa = false;
+    if (!ej.cobertura.problemas.includes(m)) ej.cobertura.problemas.push(m);
+    anotar(`Cobertura incompleta: ${m}`);
+  };
+  const herramientas = (prefijo: string): Herramientas => ({
+    config: op.config,
+    log: (m) => anotar(`${prefijo}${m}`),
+    clasificar: (r) => ej.clasificaciones.push({ ...r, fecha: new Date().toISOString() }),
+    coberturaIncompleta: incompleta,
+    error: (m) => {
+      ej.errores.push(m);
+      anotar(`${prefijo}Error: ${m}`);
+    },
+  });
 
   let carpeta: string | undefined;
   let bloqueo: BloqueoDetectado | undefined;
-  let contador = 0;
+  let contadorCapturas = 0;
   const preparados = new Map<string, unknown>();
 
   try {
     for (const [i, dispositivo] of op.dispositivos.entries()) {
-      if (bloqueo) break;
+      if (bloqueo) {
+        incompleta(`No se revisó en ${dispositivo} porque la revisión se detuvo por un bloqueo.`);
+        continue;
+      }
       const sesion = await Sesion.abrir(navegador, dispositivo, base, ritmo, ej.bitacora);
       let esShopify = i > 0;
+      const h = herramientas(`[${dispositivo}] `);
       try {
         if (i === 0) {
           // Detección de plataforma: si falla, se cierra todo sin crear carpeta ni tocar el carrito.
@@ -84,37 +112,24 @@ export async function revisarTienda(op: OpcionesRevision): Promise<ResultadoRevi
           await mkdir(path.join(carpeta, 'capturas'), { recursive: true });
         }
         const dir = carpeta!;
-        anotar(`[${dispositivo}] Inicio. Pausa mínima entre acciones: ${op.config.ritmo.pausaMinMs} ms.`);
+        anotar(`[${dispositivo}] Inicio. Pausa mínima entre acciones: ${op.config.ritmo.pausaMinMs} ms. Máximo ${op.config.maxProductos} productos.`);
         if (!(await sesion.vaciarCarrito())) anotar(`[${dispositivo}] Aviso: el carrito no estaba vacío al inicio.`);
 
         for (const revision of op.revisiones) {
-          const herramientas: Herramientas = {
-            config: op.config,
-            log: (m) => anotar(`[${dispositivo}] ${m}`),
-            clasificar: (r) => ej.clasificaciones.push({ ...r, fecha: new Date().toISOString() }),
-          };
           if (!preparados.has(revision.id)) {
             anotar(`[${dispositivo}] Preparando: ${revision.nombre}`);
-            preparados.set(revision.id, await revision.preparar(sesion, herramientas));
+            preparados.set(revision.id, await revision.preparar(sesion, h));
           }
           anotar(`[${dispositivo}] Revisión: ${revision.nombre}`);
           await revision.ejecutar({
-            ...herramientas,
+            ...h,
             sesion,
             preparado: preparados.get(revision.id),
-            registrar: async (h) => {
-              validarHallazgo(h);
-              const id = `H-${String(++contador).padStart(3, '0')}`;
-              const capturas: Hallazgo['capturas'] = [];
-              for (const [n, c] of h.capturas.entries()) {
-                const archivo = path.join('capturas', `${id}-${n + 1}-${c.tipo}.png`);
-                await writeFile(path.join(dir, archivo), c.buffer);
-                capturas.push({ tipo: c.tipo, archivo, descripcion: c.descripcion });
-              }
-              const { capturas: _buffers, ...datos } = h;
-              ej.hallazgos.push({ ...datos, id, capturas, fecha: new Date().toISOString(), estado: 'por verificar' });
-              anotar(`[${dispositivo}] Hallazgo ${id} (${h.clasificacion}, ${h.severidad}): ${h.titulo}`);
-              return id;
+            guardarCaptura: async (buffer, nombre, tipo, disp) => {
+              const limpio = nombre.replace(/[^a-z0-9-]/gi, '_').slice(0, 60);
+              const archivo = path.join('capturas', `${String(++contadorCapturas).padStart(3, '0')}-${limpio}-${disp === 'móvil' ? 'movil' : 'escritorio'}-${tipo}.png`);
+              await writeFile(path.join(dir, archivo), buffer);
+              return archivo;
             },
           });
         }
@@ -122,7 +137,13 @@ export async function revisarTienda(op: OpcionesRevision): Promise<ResultadoRevi
         if (e instanceof BloqueoDetectado) {
           bloqueo = e;
           anotar(`[${dispositivo}] ${e.message}`);
-        } else throw e;
+          incompleta(`Revisión detenida en ${dispositivo}: ${e.message}`);
+        } else if (!esShopify) {
+          throw e; // NoEsShopify o fallo de conexión antes de empezar
+        } else {
+          h.error(`Error inesperado en ${dispositivo}: ${mensaje(e)}`);
+          incompleta(`La revisión en ${dispositivo} terminó antes de tiempo por un error: ${mensaje(e)}.`);
+        }
       } finally {
         // Vaciar el carrito siempre que la tienda sea Shopify (una sola solicitud, sin reintentos).
         if (esShopify) {
@@ -132,11 +153,29 @@ export async function revisarTienda(op: OpcionesRevision): Promise<ResultadoRevi
             anotar(`[${dispositivo}] Carrito vaciado al final: ${vacio ? 'sí, 0 artículos' : 'NO, revisar a mano'}.`);
           } catch (e) {
             ej.carritoVaciado[dispositivo] = false;
-            anotar(`[${dispositivo}] No se pudo vaciar el carrito al final (${(e as Error).message}). La sesión era temporal y se descarta.`);
+            anotar(`[${dispositivo}] No se pudo vaciar el carrito al final (${mensaje(e)}). La sesión era temporal y se descarta.`);
           }
         }
         await sesion.cerrar();
       }
+    }
+
+    // Unir resultados de todos los dispositivos (también tras un bloqueo, con lo que se alcanzó a revisar).
+    let contador = 0;
+    for (const revision of op.revisiones) {
+      if (!preparados.has(revision.id)) continue;
+      await revision.finalizar({
+        ...herramientas(''),
+        preparado: preparados.get(revision.id),
+        dispositivos: op.dispositivos,
+        registrar: async (hn) => {
+          validarHallazgo(hn);
+          const id = `H-${String(++contador).padStart(3, '0')}`;
+          ej.hallazgos.push({ ...hn, id, fecha: new Date().toISOString(), estado: 'por verificar' });
+          anotar(`Hallazgo ${id} (${hn.clasificacion}${hn.severidad ? `, ${hn.severidad}` : ''}, ${hn.dispositivos.join(' y ') || 'sin abrir'}): ${hn.titulo}`);
+          return id;
+        },
+      });
     }
   } finally {
     await navegador.close();
@@ -145,4 +184,21 @@ export async function revisarTienda(op: OpcionesRevision): Promise<ResultadoRevi
   }
 
   return { carpeta: carpeta!, ejecucion: ej, bloqueo };
+}
+
+/** Cifras para la tabla resumen por tienda. */
+export function resumenEjecucion(ej: Ejecucion) {
+  const abiertos = ej.clasificaciones.filter((c) => c.dispositivos.length > 0);
+  const cuenta = (k: string) => ej.clasificaciones.filter((c) => c.clasificacion === k).length;
+  const ms = ej.fin ? Date.parse(ej.fin) - Date.parse(ej.inicio) : 0;
+  return {
+    productosRevisados: abiertos.length,
+    comprables: cuenta('comprable'),
+    visibles: cuenta('visible pero no comprable'),
+    revisarAMano: cuenta('revisar a mano'),
+    descartados: cuenta('descartado'),
+    errores: ej.errores.length,
+    cobertura: ej.cobertura.completa ? 'completa' : 'cobertura incompleta',
+    duracion: `${Math.floor(ms / 60000)} min ${Math.round((ms % 60000) / 1000)} s`,
+  };
 }

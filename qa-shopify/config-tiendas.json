@@ -1,0 +1,10 @@
+{
+  "agencia": { "nombre": "Agencia", "logo": "tienda-ejemplo/logo-agencia.svg" },
+  "productos": [],
+  "palabrasClave": ["REGALO", "BONIFICACIÓN", "TESTER", "MUESTRA", "PRUEBA"],
+  "exclusiones": ["a prueba de"],
+  "paginasCatalogo": 4,
+  "umbralPrecio": 1,
+  "maxProductos": 20,
+  "ritmo": { "pausaMinMs": 3000, "variacionMs": 1500 }
+}

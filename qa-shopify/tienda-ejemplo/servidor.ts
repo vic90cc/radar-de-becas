@@ -20,6 +20,12 @@ interface Producto {
   rechazarAlAgregar?: boolean;
   /** La página no muestra precio. */
   sinPrecio?: boolean;
+  /** En el carrito aparece como "Artículo" (hace fallar la captura que exige ver el nombre). */
+  sinNombreEnCarrito?: boolean;
+  /** La página del producto responde HTTP 500. */
+  paginaRota?: boolean;
+  /** El botón de agregar está oculto en pantallas chicas. */
+  soloEscritorio?: boolean;
 }
 
 /** Precios en centavos, como en Shopify. */
@@ -45,6 +51,12 @@ export const PRODUCTOS: Producto[] = [
   { handle: 'bonificacion-interna', title: 'Bonificación interna', oculto: true, sinPrecio: true, variants: [{ id: 3601, title: 'Default Title', price: 0, available: true }] },
   // COMPRABLE (media): oculto; el buscador enlaza el handle viejo, que redirige a este.
   { handle: 'kit-prueba', title: 'Kit de prueba', oculto: true, variants: [{ id: 3701, title: 'Default Title', price: 50000, available: true }] },
+  // REVISAR A MANO: entra al carrito pero falla la captura del carrito.
+  { handle: 'regalo-sorpresa', title: 'Regalo sorpresa', sinNombreEnCarrito: true, variants: [{ id: 3801, title: 'Default Title', price: 0, available: true }] },
+  // REVISAR A MANO (error): la página responde HTTP 500.
+  { handle: 'muestra-rota', title: 'Muestra rota', paginaRota: true, variants: [{ id: 3901, title: 'Default Title', price: 0, available: true }] },
+  // COMPRABLE solo en escritorio: en móvil el botón está oculto.
+  { handle: 'regalo-bienvenida', title: 'Regalo de bienvenida', soloEscritorio: true, variants: [{ id: 3951, title: 'Default Title', price: 0, available: true }] },
   // VISIBLE PERO NO COMPRABLE: $0 agotado (botón deshabilitado).
   { handle: 'muestra-crema', title: 'Muestra de crema', variants: [{ id: 4001, title: 'Default Title', price: 0, available: false }] },
   // VISIBLE PERO NO COMPRABLE: $0, la tienda rechaza agregarlo.
@@ -62,6 +74,15 @@ const INDICE_BUSQUEDA: { handle: string; title: string }[] = [
 ];
 
 export type ModoTienda = 'normal' | 'captcha' | 'limite' | 'no-shopify';
+
+export interface OpcionesTienda {
+  puerto?: number;
+  modo?: ModoTienda;
+  /** Códigos HTTP forzados para fuentes de candidatos. */
+  fallas?: { catalogo?: number; buscador?: number; /** Responde 429 al abrir la página de este producto. */ bloquearProducto?: string };
+  /** Agrega N productos extra "Muestra N" de $0 al catálogo. */
+  extra?: number;
+}
 
 export interface Solicitud { t: number; metodo: string; ruta: string }
 
@@ -92,7 +113,7 @@ button{padding:14px 20px;font-size:16px;border:0;border-radius:6px;background:#1
 button[disabled]{background:#999}
 .pago{background:#5a31f4}
 table{width:100%;border-collapse:collapse}td{padding:8px;border-bottom:1px solid #ddd}
-@media (max-width:700px){main{grid-template-columns:1fr}}
+@media (max-width:700px){main{grid-template-columns:1fr}.solo-escritorio{display:none}}
 </style></head><body><header><a href="/">Tienda Ejemplo</a><form action="/search"><input name="q" placeholder="Buscar" aria-label="Buscar"></form><a href="/cart">Carrito</a></header>${cuerpo}</body></html>`;
 }
 
@@ -106,7 +127,7 @@ function paginaProducto(p: Producto, idVariante?: number) {
     p.title,
     `<main><div class="foto"></div><div><h1>${esc(p.title)}</h1>${p.sinPrecio ? '' : `<p class="price">${precio(v.price)}</p>`}
 <form method="post" action="/cart/add">${opciones}<input type="hidden" name="quantity" value="1">
-<button type="submit" name="add"${v.available ? '' : ' disabled'}>${v.available ? 'Agregar al carrito' : 'Agotado'}</button></form>
+<button type="submit" name="add"${p.soloEscritorio ? ' class="solo-escritorio"' : ''}${v.available ? '' : ' disabled'}>${v.available ? 'Agregar al carrito' : 'Agotado'}</button></form>
 <div class="shopify-payment-button"><button class="pago" type="button" onclick="location.href='/checkouts/c/ejemplo'">Comprar ahora</button></div>
 </div></main>`,
   );
@@ -119,8 +140,16 @@ const leerCuerpo = (req: IncomingMessage) =>
     req.on('end', () => ok(b));
   });
 
-export function iniciarTienda(opciones: { puerto?: number; modo?: ModoTienda } = {}): Promise<TiendaEjemplo> {
+export function iniciarTienda(opciones: OpcionesTienda = {}): Promise<TiendaEjemplo> {
   const modo = opciones.modo ?? 'normal';
+  const PRODUCTOS_TIENDA: Producto[] = [
+    ...PRODUCTOS,
+    ...Array.from({ length: opciones.extra ?? 0 }, (_, i) => ({
+      handle: `muestra-extra-${i + 1}`,
+      title: `Muestra extra ${i + 1}`,
+      variants: [{ id: 90000 + i, title: 'Default Title', price: 0, available: true }],
+    })),
+  ];
   const solicitudes: Solicitud[] = [];
   const visitasPago: Solicitud[] = [];
   const carritos = new Map<string, Map<number, number>>();
@@ -162,9 +191,9 @@ export function iniciarTienda(opciones: { puerto?: number; modo?: ModoTienda } =
     if (modo === 'captcha' && !u.pathname.endsWith('.js') && !u.pathname.endsWith('.json'))
       return html(plantilla('Verificación', '<main><h1>Confirma que eres humano</h1><div class="g-recaptcha" data-sitekey="x"></div></main>'));
 
-    const buscar = (h: string) => PRODUCTOS.find((p) => p.handle === h);
+    const buscar = (h: string) => PRODUCTOS_TIENDA.find((p) => p.handle === h);
     const variante = (id: number) => {
-      for (const p of PRODUCTOS) for (const v of p.variants) if (v.id === id) return { p, v };
+      for (const p of PRODUCTOS_TIENDA) for (const v of p.variants) if (v.id === id) return { p, v };
     };
     const cartJs = () => {
       const items = [...carrito].map(([id, cantidad]) => {
@@ -176,11 +205,14 @@ export function iniciarTienda(opciones: { puerto?: number; modo?: ModoTienda } =
     const comoJson = (p: Producto) => ({ handle: p.handle, title: p.title, tags: p.tags ?? [], type: p.product_type ?? '', variants: p.variants });
 
     let m: RegExpExecArray | null;
+    if (opciones.fallas?.bloquearProducto && u.pathname === `/products/${opciones.fallas.bloquearProducto}`) return enviar(429, 'text/plain', 'Too Many Requests');
+    if (u.pathname === '/products.json' && opciones.fallas?.catalogo) return enviar(opciones.fallas.catalogo, 'text/plain', 'Error');
+    if (u.pathname === '/search' && opciones.fallas?.buscador) return html(plantilla('Error', '<main><h1>Error</h1></main>'), opciones.fallas.buscador);
     if (u.pathname === '/products.json') {
       // Paginado como Shopify: limit (máx. 250) y page.
       const limite = Math.min(Number(u.searchParams.get('limit') ?? 30), 250);
       const pagina = Number(u.searchParams.get('page') ?? 1);
-      const visibles = PRODUCTOS.filter((p) => !p.oculto).slice((pagina - 1) * limite, pagina * limite);
+      const visibles = PRODUCTOS_TIENDA.filter((p) => !p.oculto).slice((pagina - 1) * limite, pagina * limite);
       return json({
         products: visibles.map((p) => ({
           handle: p.handle,
@@ -199,6 +231,7 @@ export function iniciarTienda(opciones: { puerto?: number; modo?: ModoTienda } =
     }
     if ((m = /^\/products\/([^/]+)$/.exec(u.pathname))) {
       const p = buscar(m[1]);
+      if (p?.paginaRota) return html(plantilla('Error', '<main><h1>Error interno</h1></main>'), 500);
       return p ? html(paginaProducto(p, Number(u.searchParams.get('variant')) || undefined)) : html(plantilla('No encontrado', '<main><h1>404</h1></main>'), 404);
     }
     if (u.pathname === '/search') {
@@ -229,10 +262,10 @@ export function iniciarTienda(opciones: { puerto?: number; modo?: ModoTienda } =
     }
     if (u.pathname === '/cart') {
       const c = cartJs();
-      const filas = c.items.map((i) => `<tr><td>${esc(i.product_title)}${i.variant_title ? ` – ${esc(i.variant_title)}` : ''}</td><td>${i.quantity}</td><td>${precio(i.final_line_price)}</td></tr>`).join('');
+      const filas = c.items.map((i) => `<tr><td>${esc(variante(i.variant_id)!.p.sinNombreEnCarrito ? 'Artículo' : i.product_title)}${i.variant_title ? ` – ${esc(i.variant_title)}` : ''}</td><td>${i.quantity}</td><td>${precio(i.final_line_price)}</td></tr>`).join('');
       return html(plantilla('Carrito', `<main><div><h1>Carrito</h1>${c.item_count ? `<table>${filas}</table><p>Total: ${precio(c.total_price)}</p><form method="post" action="/cart"><button class="pago" name="checkout">Pagar</button></form>` : '<p>Tu carrito está vacío.</p>'}</div></main>`));
     }
-    if (u.pathname === '/') return html(plantilla('Inicio', `<main><div><h1>Productos</h1><ul>${PRODUCTOS.filter((p) => !p.oculto).map((p) => `<li><a href="/products/${p.handle}">${esc(p.title)}</a></li>`).join('')}</ul></div></main>`));
+    if (u.pathname === '/') return html(plantilla('Inicio', `<main><div><h1>Productos</h1><ul>${PRODUCTOS_TIENDA.filter((p) => !p.oculto).map((p) => `<li><a href="/products/${p.handle}">${esc(p.title)}</a></li>`).join('')}</ul></div></main>`));
     return html(plantilla('No encontrado', '<main><h1>404</h1></main>'), 404);
   });
 
