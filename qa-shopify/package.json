@@ -1,0 +1,27 @@
+{
+  "name": "qa-shopify",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Herramienta interna de QA para tiendas Shopify (CLI, Playwright + TypeScript)",
+  "type": "module",
+  "bin": {
+    "qa-shopify": "./src/cli.ts"
+  },
+  "scripts": {
+    "qa": "tsx src/cli.ts",
+    "tienda-ejemplo": "tsx tienda-ejemplo/servidor.ts",
+    "typecheck": "tsc --noEmit",
+    "test": "tsx --test test/*.test.ts"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.8",
+    "tsx": "^4.23.16",
+    "typescript": "^5.9.3"
+  },
+  "dependencies": {
+    "playwright": "^1.63.0"
+  }
+}
