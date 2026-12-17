@@ -12,6 +12,7 @@ import { resumenEjecucion, revisarTienda, validarHallazgo, type ResultadoRevisio
 import { cambiarEstado, leerEjecucion } from '../src/hallazgos.ts';
 import { generarReporte } from '../src/reporte.ts';
 import { buscarPalabras, productosInternos } from '../src/revisiones/productos-internos.ts';
+import { aCentavos, montosEn, montosEnvioGratis, porcentajesEn, promesas, type datosPromesas } from '../src/revisiones/promesas.ts';
 import { Ritmo } from '../src/ritmo.ts';
 import { esSolicitudDePago, NoEsShopify, Sesion } from '../src/sesion.ts';
 import type { Dispositivo, Hallazgo, HallazgoNuevo } from '../src/tipos.ts';
@@ -49,8 +50,14 @@ async function conTienda<T>(op: OpcionesTienda, fn: (t: TiendaEjemplo) => Promis
 
 const temporal = () => mkdtemp(path.join(tmpdir(), 'qa-'));
 const porProducto = (r: ResultadoRevision, producto: string) => r.ejecucion.hallazgos.find((h) => h.titulo.endsWith(`: ${producto}`)) as Hallazgo;
+/** Páginas de producto abiertas por las revisiones (sin contar el producto del control positivo). */
 const paginasDeProducto = (t: TiendaEjemplo) =>
-  new Set(t.solicitudes.filter((s) => s.metodo === 'GET' && /^\/products\/[^.?]+(\?|$)/.test(s.ruta)).map((s) => s.ruta.split('?')[0]));
+  new Set(
+    t.solicitudes
+      .filter((s) => s.metodo === 'GET' && /^\/products\/[^.?]+(\?|$)/.test(s.ruta))
+      .map((s) => s.ruta.split('?')[0])
+      .filter((r) => r !== '/products/camiseta-basica'),
+  );
 
 describe('Detección de plataforma', () => {
   test('si /cart.js no es de Shopify, avisa y termina sin tocar nada más', () =>
@@ -79,11 +86,13 @@ describe('Revisión completa en la tienda de ejemplo', () => {
   test('clasificación final por producto', () => {
     const vistos = r.ejecucion.clasificaciones.map((c) => `${c.producto}|${c.clasificacion}|${c.dispositivos.join('+')}`).sort();
     assert.deepEqual(vistos, [
+      'Bolsa de piel|descartado|',
       'Bonificación interna|comprable|móvil+escritorio',
       'Calcetas de regalo|comprable|móvil+escritorio',
       'Camiseta básica|descartado|',
       'Chamarra a prueba de agua|descartado|',
       'Kit de prueba|revisar a mano|móvil+escritorio',
+      'Lentes de sol|descartado|',
       'Llavero promocional (Rojo)|comprable|móvil+escritorio',
       'Muestra de crema|visible pero no comprable|móvil+escritorio',
       'Muestra rota|revisar a mano|móvil+escritorio',
@@ -91,6 +100,7 @@ describe('Revisión completa en la tienda de ejemplo', () => {
       'Regalo de bienvenida|comprable|escritorio',
       'Regalo sorpresa|revisar a mano|móvil+escritorio',
       'Tarjeta sin valor|visible pero no comprable|móvil+escritorio',
+      'Vestido de fiesta|descartado|',
       'regalo-corporativo|descartado|',
     ]);
   });
@@ -358,5 +368,86 @@ describe('Reglas que se mantienen', () => {
     for (const u of ['https://t.com/cart', 'https://t.com/products/checkout-bag', 'https://t.com/cart.js'])
       assert.equal(esSolicitudDePago(u, 'GET', null), false, u);
     assert.equal(esSolicitudDePago('https://t.com/cart/add', 'POST', 'id=1&quantity=1'), false);
+  });
+});
+
+describe('Control positivo y paginación', () => {
+  test('control positivo: agrega un producto normal, lo confirma con /cart.js, toma captura y vacía', () =>
+    conTienda({}, async (tienda) => {
+      const r = await correr(tienda);
+      const cp = r.ejecucion.controlPositivo!;
+      assert.deepEqual(cp.map((c) => `${c.dispositivo}:${c.ok}:${c.handle}`), ['móvil:true:camiseta-basica', 'escritorio:true:camiseta-basica']);
+      for (const c of cp) {
+        assert.deepEqual(c.capturas.map((x) => x.tipo), ['control', 'carrito']);
+        assert.equal(c.precioCarrito, 29900);
+      }
+      for (const [, carrito] of tienda.carritos) assert.equal(carrito.size, 0);
+      assert.equal(resumenEjecucion(r.ejecucion).comprablesTexto, '4');
+    }));
+
+  test('si el control falla, la tienda queda en cobertura incompleta y nunca dice "0 comprables"', () =>
+    conTienda({ sinFormulario: true }, async (tienda) => {
+      const salida = await temporal();
+      const { stdout } = await promisify(execFile)(
+        process.execPath,
+        ['--import', 'tsx', path.join(RAIZ, 'src/cli.ts'), 'lote', '--config', CONFIG, '--salida', salida, '--dispositivos', 'escritorio', tienda.url],
+        { cwd: RAIZ },
+      );
+      assert.match(stdout, /Control positivo falló en escritorio: No se pudo agregar el producto de control "Camiseta básica": no hay botón visible/);
+      assert.match(stdout, /Comprables: +sin dato \(falló el control positivo\)/);
+      assert.match(stdout, /\| escritorio: falló \| \d+ \| sin dato \(falló el control positivo\) \|/);
+      assert.doesNotMatch(stdout, /Comprables: +0$/m);
+      assert.match(stdout, /Cobertura: +cobertura incompleta/);
+    }));
+
+  test('una página del catálogo con menos de 250 no es la última: sigue hasta una página vacía', () =>
+    conTienda({ porPagina: 6 }, async (tienda) => {
+      const r = await correr(tienda, { dispositivos: ['escritorio'], pausa: 20 });
+      const paginas = tienda.solicitudes.filter((s) => s.ruta.startsWith('/products.json')).map((s) => new URL(s.ruta, 'http://x').searchParams.get('page'));
+      assert.deepEqual(paginas, ['1', '1', '2', '3', '4'], 'control (página 1) y catálogo hasta la página vacía');
+      assert.ok(r.ejecucion.clasificaciones.some((c) => c.producto === 'Lentes de sol'), 'llegó a los productos de la página 3');
+      assert.equal(r.ejecucion.cobertura.completa, true, r.ejecucion.cobertura.problemas.join('\n'));
+    }));
+});
+
+describe('Revisión 2: promesas contra precio', () => {
+  test('guarda inicio, ofertas y políticas; junta lo que no coincide como "revisar a mano" sin severidad', () =>
+    conTienda({}, async (tienda) => {
+      const config = await cargarConfiguracion(CONFIG, tienda.url);
+      config.ritmo = { pausaMinMs: PAUSA, variacionMs: 20 };
+      const r = await revisarTienda({ url: tienda.url, config, revisiones: [promesas], dispositivos: ['escritorio'], carpetaSalida: await temporal(), log: () => {} });
+      const d = r.ejecucion.datos!.promesas as ReturnType<typeof datosPromesas>;
+      assert.deepEqual(d.productos.map((p) => `${p.handle}:${p.descuento}`), ['vestido-oferta:40', 'lentes-oferta:20', 'bolsa-oferta:10']);
+      assert.ok(d.politicas.some((p) => p.url.endsWith('/policies/shipping-policy') && p.texto.includes('$1,500.00')));
+      assert.ok(d.politicas.some((p) => p.url.endsWith('/pages/promociones')));
+      const vestido = d.productos[0].lecturas[0];
+      assert.deepEqual([vestido.precioActualVisible, vestido.precioAnteriorVisible, vestido.sellos, vestido.diferencias], [60000, 100000, ['-40%'], []]);
+
+      const h = (t: string) => r.ejecucion.hallazgos.find((x) => x.titulo.includes(t))!;
+      assert.match(h('Bolsa de piel').diferencias.join(' '), /sello "Ahorra 30%" dice 30%, pero el descuento calculado es 10%/);
+      assert.match(h('Lentes de sol').diferencias.join(' '), /Precio actual mostrado \$850\.00; en el catálogo es \$800\.00/);
+      const inicio = h('promesas del inicio').diferencias.join(' ');
+      assert.match(inicio, /hasta 70%; el mayor descuento en el catálogo leído es 40%/);
+      assert.match(inicio, /envío gratis desde \$999\.00; la política dice: "Envío gratis en pedidos desde \$1,500\.00 MXN"/);
+      assert.ok(!r.ejecucion.hallazgos.some((x) => x.titulo.includes('Vestido')), 'lo que coincide no genera hallazgo');
+      for (const x of r.ejecucion.hallazgos) {
+        assert.equal(x.clasificacion, 'revisar a mano');
+        assert.equal(x.severidad, null);
+        assert.ok(x.capturas.length > 0);
+      }
+      assert.equal(resumenEjecucion(r.ejecucion).comprablesTexto, 'no aplica (no se corrió productos-internos)');
+      for (const [, carrito] of tienda.carritos) assert.equal(carrito.size, 0);
+    }));
+
+  test('lectura de montos y porcentajes', () => {
+    assert.equal(aCentavos('$2,849.05'), 284905);
+    assert.equal(aCentavos('$ 1.560,50'), 156050);
+    assert.deepEqual(montosEn('Precio habitual $3,350.00 Precio de oferta $2,849.05'), [335000, 284905]);
+    assert.deepEqual(porcentajesEn('Hasta 50% en skincare').map((p) => [p.porcentaje, p.hasta]), [[50, true]]);
+    assert.deepEqual(montosEnvioGratis('Envío gratis en compras mayores a $999. Paga a meses'), [{ frase: 'Envío gratis en compras mayores a $999', montos: [99900] }]);
+    assert.deepEqual(montosEnvioGratis('envío express gratis en compras +$999'), [{ frase: 'envío express gratis en compras +$999', montos: [99900] }]);
+    assert.deepEqual(montosEnvioGratis('El envío base es de $199'), []);
+    assert.deepEqual(porcentajesEn('elaborado 100% a mano'), []);
+    assert.deepEqual(porcentajesEn('12.5% de descuento').map((p) => p.porcentaje), [12.5]);
   });
 });

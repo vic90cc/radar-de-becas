@@ -1,5 +1,5 @@
 import { devices, type Browser, type BrowserContext, type Page, type Response } from 'playwright';
-import type { Dispositivo } from './tipos.ts';
+import type { Dispositivo, RecursoFallido } from './tipos.ts';
 import type { Ritmo } from './ritmo.ts';
 
 /** Se lanza cuando la tienda muestra CAPTCHA, desafío, contraseña o limita el tráfico. */
@@ -62,8 +62,29 @@ export class Sesion {
     private bitacora: string[],
   ) {}
 
-  static async abrir(navegador: Browser, dispositivo: Dispositivo, base: string, ritmo: Ritmo, bitacora: string[]) {
+  static async abrir(navegador: Browser, dispositivo: Dispositivo, base: string, ritmo: Ritmo, bitacora: string[], recursos?: RecursoFallido[]) {
     const contexto = await navegador.newContext({ ...PERFILES[dispositivo], locale: 'es-MX' });
+    // Recursos que la página pidió y no cargaron (p. ej. scripts de terceros
+    // que la red o un proxy rechazan). Las solicitudes de pago que la propia
+    // herramienta impide no cuentan.
+    if (recursos)
+      contexto.on('requestfailed', (s) => {
+        const error = s.failure()?.errorText ?? 'desconocido';
+        if (/BLOCKED_BY_CLIENT/i.test(error)) return;
+        let host: string;
+        try {
+          host = new URL(s.url()).host;
+        } catch {
+          return;
+        }
+        if (/ERR_ABORTED/i.test(error)) return; // navegación cancelada por la propia página; no es un bloqueo
+        const r = recursos.find((x) => x.host === host && x.error === error);
+        if (r) {
+          r.veces++;
+          if (!r.dispositivos.includes(dispositivo)) r.dispositivos.push(dispositivo);
+          if (!r.tipos.includes(s.resourceType())) r.tipos.push(s.resourceType());
+        } else recursos.push({ host, error, veces: 1, dispositivos: [dispositivo], tipos: [s.resourceType()], ejemplo: s.url().split('?')[0].slice(0, 200) });
+      });
     const yaRegistrado = new Set<string>();
     await contexto.route('**/*', (ruta) => {
       const s = ruta.request();

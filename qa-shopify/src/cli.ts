@@ -9,6 +9,8 @@ import { cambiarEstado, leerEjecucion } from './hallazgos.ts';
 import { generarReporte } from './reporte.ts';
 import { REVISIONES, buscarRevisiones } from './revisiones/index.ts';
 import { NoEsShopify } from './sesion.ts';
+import { dinero } from './formato.ts';
+import type { datosPromesas } from './revisiones/promesas.ts';
 import type { Dispositivo, Ejecucion, Hallazgo } from './tipos.ts';
 
 const AYUDA = `qa-shopify — QA interno para tiendas Shopify
@@ -16,6 +18,7 @@ const AYUDA = `qa-shopify — QA interno para tiendas Shopify
 Uso:
   qa-shopify revisar --url <tienda> --config <archivo.json> [--revision <id>] [--dispositivos movil,escritorio] [--salida resultados]
   qa-shopify lote --config <archivo.json> <url1> <url2> ...   Revisa varias tiendas, una por una, y escribe una tabla resumen
+  (revisar y lote aceptan --solo-control: solo corre el control positivo, sin revisiones)
   qa-shopify hallazgos --ejecucion <carpeta>             Lista la clasificación de productos y los hallazgos
   qa-shopify verificar --ejecucion <carpeta>             Revisa uno por uno los "por verificar" (a=aprobar, d=descartar, s=saltar)
   qa-shopify aprobar   --ejecucion <carpeta> H-001 ...   [--nota "texto"]
@@ -39,7 +42,9 @@ function tablaResumen(ej: Ejecucion) {
   const r = resumenEjecucion(ej);
   console.log(`\nResumen de ${ej.tienda}`);
   console.log(`  Productos revisados:        ${r.productosRevisados}`);
-  console.log(`  Comprables:                 ${r.comprables}`);
+  console.log(`  Control positivo:           ${r.controlPositivo}`);
+  for (const c of ej.controlPositivo ?? []) console.log(`    - ${c.dispositivo}: ${c.motivo}`);
+  console.log(`  Comprables:                 ${r.comprablesTexto}`);
   console.log(`  Visibles pero no comprables:${String(r.visibles).padStart(2)}`);
   console.log(`  Revisar a mano:             ${r.revisarAMano}`);
   console.log(`  Descartados:                ${r.descartados}`);
@@ -47,8 +52,38 @@ function tablaResumen(ej: Ejecucion) {
   console.log(`  Cobertura:                  ${r.cobertura}`);
   for (const p of ej.cobertura.problemas) console.log(`    - ${p}`);
   console.log(`  Duración:                   ${r.duracion}`);
+  const rf = ej.recursosFallidos ?? [];
+  if (rf.length) {
+    console.log(`  Recursos de la página que no cargaron (${rf.reduce((a, x) => a + x.veces, 0)}; p. ej. scripts que la red o el proxy rechazan):`);
+    for (const x of [...rf].sort((a, b) => b.veces - a.veces)) console.log(`    - ${x.host} — ${x.error} ×${x.veces} (${x.tipos.join(', ')}; ${x.dispositivos.join(' y ')})`);
+  }
   if (!ej.hallazgos.length)
     console.log(ej.cobertura.completa ? '  Sin hallazgos.' : '  Sin hallazgos en lo revisado, pero la COBERTURA ES INCOMPLETA: no se puede afirmar que la tienda no tenga problemas.');
+}
+
+/** Revisión "promesas": todo lo leído y, juntos, los que no coinciden. */
+function tablaPromesas(ej: Ejecucion, carpeta?: string) {
+  const d = ej.datos?.promesas as ReturnType<typeof datosPromesas> | undefined;
+  if (!d) return;
+  const $ = (c?: number) => (c === undefined ? '—' : dinero(c, d.moneda));
+  console.log(`\nPromesas contra precio (${d.productosEnOferta} productos en oferta en el catálogo; mayor descuento ${d.descuentoMaximoCatalogo ?? '—'}%):`);
+  for (const l of d.inicio) console.log(`  Inicio [${l.dispositivo}] banners: ${l.banners.map((b) => `"${b}"`).join(' · ') || 'ninguno con promesa de texto'}`);
+  for (const pol of d.politicas) console.log(`  Política "${pol.titulo}" (${pol.url}, HTTP ${pol.estado}): ${pol.texto.replace(/\s+/g, ' ').slice(0, 300)}${pol.texto.length > 300 ? '…' : ''}`);
+  console.log('\n| Producto | Dispositivo | Anterior (catálogo) | Anterior (página) | Actual (catálogo) | Actual (página) | Descuento calculado | Sellos de texto | ¿Coincide? |');
+  console.log('|---|---|---|---|---|---|---|---|---|');
+  for (const p of d.productos)
+    for (const l of p.lecturas)
+      console.log(
+        `| ${p.titulo.replace(/\|/g, '/')} | ${l.dispositivo} | ${$(p.anterior)} | ${$(l.precioAnteriorVisible)} | ${$(p.precio)} | ${$(l.precioActualVisible)} | ${p.descuento}% | ${l.sellos.join(', ').replace(/\|/g, '/') || '—'} | ${l.diferencias.length ? 'no' : 'sí'} |`,
+      );
+  const revisar = ej.hallazgos.filter((h) => h.revision === 'promesas');
+  console.log(`\nPromesas — revisar a mano (${revisar.length}, juntos; la herramienta no decide si es falla):`);
+  if (!revisar.length) console.log('  (todo lo comparable coincide)');
+  for (const h of revisar) {
+    console.log(`  ${h.id} · ${h.titulo} [${disp(h.dispositivos)}]\n    ${h.url}`);
+    for (const x of h.diferencias) console.log(`    - ${x}`);
+    for (const c of h.capturas) console.log(`    Captura (${c.tipo}, ${c.dispositivo}): ${carpeta ? `${carpeta}/` : ''}${c.archivo}`);
+  }
 }
 
 function tablaClasificacion(ej: Ejecucion) {
@@ -72,6 +107,7 @@ async function main(argv: string[]) {
       salida: { type: 'string', default: 'resultados' },
       ejecucion: { type: 'string' },
       nota: { type: 'string' },
+      'solo-control': { type: 'boolean', default: false },
     },
   });
 
@@ -93,7 +129,7 @@ async function main(argv: string[]) {
       });
       let r;
       try {
-        r = await revisarTienda({ url, config, revisiones: buscarRevisiones(v.revision), dispositivos, carpetaSalida: v.salida! });
+        r = await revisarTienda({ url, config, revisiones: v['solo-control'] ? [] : buscarRevisiones(v.revision), dispositivos, carpetaSalida: v.salida! });
       } catch (e) {
         if (e instanceof NoEsShopify) {
           console.error(`Aviso: ${e.message}`);
@@ -108,6 +144,7 @@ async function main(argv: string[]) {
         return;
       }
       tablaClasificacion(r.ejecucion);
+      tablaPromesas(r.ejecucion, r.carpeta);
       tablaResumen(r.ejecucion);
       console.log(`\n${r.ejecucion.hallazgos.length} hallazgo(s) en estado "por verificar".`);
       console.log(`Carpeta: ${r.carpeta}`);
@@ -130,25 +167,27 @@ async function main(argv: string[]) {
         try {
           const config = await cargarConfiguracion(requiere('config'), url);
           const dispositivos = v.dispositivos!.split(',').map((d) => DISPOSITIVOS[d.trim()]);
-          const r = await revisarTienda({ url, config, revisiones: buscarRevisiones(v.revision), dispositivos, carpetaSalida: v.salida! });
+          const r = await revisarTienda({ url, config, revisiones: v['solo-control'] ? [] : buscarRevisiones(v.revision), dispositivos, carpetaSalida: v.salida! });
           if (!r.carpeta) {
-            filas.push(`| ${host} | — | — | — | — | — | detenida antes de empezar: ${r.bloqueo?.message ?? 'sin detalle'} | ${dur()} |`);
+            filas.push(`| ${host} | — | — | — | — | — | — | detenida antes de empezar: ${r.bloqueo?.message ?? 'sin detalle'} | ${dur()} |`);
             continue;
           }
+          tablaClasificacion(r.ejecucion);
+          tablaPromesas(r.ejecucion, r.carpeta);
           tablaResumen(r.ejecucion);
           const x = resumenEjecucion(r.ejecucion);
           const cob = r.ejecucion.cobertura.completa ? 'completa' : `cobertura incompleta: ${r.ejecucion.cobertura.problemas.join(' / ')}`;
-          filas.push(`| ${host} | ${x.productosRevisados} | ${x.comprables} | ${x.visibles} | ${x.revisarAMano} | ${x.errores} | ${cob.replace(/\|/g, '/')} | ${x.duracion} |`);
+          filas.push(`| ${host} | ${x.controlPositivo} | ${x.productosRevisados} | ${x.comprablesTexto} | ${x.visibles} | ${x.revisarAMano} | ${x.errores} | ${cob.replace(/\|/g, '/')} | ${x.duracion} |`);
           console.log(`Carpeta: ${r.carpeta}`);
         } catch (e) {
           const texto = e instanceof NoEsShopify ? 'no es Shopify' : `error: ${(e as Error).message.split('\n')[0]}`;
           console.error(`Aviso: ${(e as Error).message}`);
-          filas.push(`| ${host} | — | — | — | — | — | ${texto.replace(/\|/g, '/')} | ${dur()} |`);
+          filas.push(`| ${host} | — | — | — | — | — | — | ${texto.replace(/\|/g, '/')} | ${dur()} |`);
         }
       }
       const tabla = [
-        '| Tienda | Productos revisados | Comprables | Visibles | Revisar a mano | Errores | Cobertura | Duración |',
-        '|---|---|---|---|---|---|---|---|',
+        '| Tienda | Control positivo | Productos revisados | Comprables | Visibles | Revisar a mano | Errores | Cobertura | Duración |',
+        '|---|---|---|---|---|---|---|---|---|',
         ...filas,
       ].join('\n');
       await mkdir(v.salida!, { recursive: true });
@@ -160,6 +199,7 @@ async function main(argv: string[]) {
     case 'hallazgos': {
       const ej = await leerEjecucion(requiere('ejecucion'));
       tablaClasificacion(ej);
+      tablaPromesas(ej, requiere('ejecucion'));
       tablaResumen(ej);
       console.log('\nHallazgos:');
       if (!ej.hallazgos.length) console.log('Sin hallazgos.');

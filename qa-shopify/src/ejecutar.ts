@@ -6,7 +6,8 @@ import { guardarEjecucion } from './hallazgos.ts';
 import type { Herramientas, Revision } from './revisiones/tipos.ts';
 import { Ritmo } from './ritmo.ts';
 import { BloqueoDetectado, Sesion } from './sesion.ts';
-import type { Dispositivo, Ejecucion, HallazgoNuevo } from './tipos.ts';
+import { correrControl, elegirProductoControl, type ProductoControl } from './control.ts';
+import type { Dispositivo, Ejecucion, HallazgoNuevo, TipoCaptura } from './tipos.ts';
 
 export interface OpcionesRevision {
   url: string;
@@ -15,6 +16,8 @@ export interface OpcionesRevision {
   dispositivos: Dispositivo[];
   carpetaSalida: string;
   log?: (m: string) => void;
+  /** Control positivo antes de revisar (por defecto sí). */
+  control?: boolean;
 }
 
 export interface ResultadoRevision {
@@ -67,7 +70,9 @@ export async function revisarTienda(op: OpcionesRevision): Promise<ResultadoRevi
     errores: [],
     clasificaciones: [],
     hallazgos: [],
+    recursosFallidos: [],
   };
+  if (op.control !== false) ej.controlPositivo = [];
   const anotar = (m: string) => {
     ej.bitacora.push(m);
     log(m);
@@ -92,6 +97,13 @@ export async function revisarTienda(op: OpcionesRevision): Promise<ResultadoRevi
   let bloqueo: BloqueoDetectado | undefined;
   let contadorCapturas = 0;
   const preparados = new Map<string, unknown>();
+  let eleccionControl: { producto?: ProductoControl; motivo?: string } | undefined;
+  const guardarCaptura = async (buffer: Buffer, nombre: string, tipo: TipoCaptura, disp: Dispositivo) => {
+    const limpio = nombre.replace(/[^a-z0-9-]/gi, '_').slice(0, 60);
+    const archivo = path.join('capturas', `${String(++contadorCapturas).padStart(3, '0')}-${limpio}-${disp === 'móvil' ? 'movil' : 'escritorio'}-${tipo}.png`);
+    await writeFile(path.join(carpeta!, archivo), buffer);
+    return archivo;
+  };
 
   try {
     for (const [i, dispositivo] of op.dispositivos.entries()) {
@@ -99,7 +111,7 @@ export async function revisarTienda(op: OpcionesRevision): Promise<ResultadoRevi
         incompleta(`No se revisó en ${dispositivo} porque la revisión se detuvo por un bloqueo.`);
         continue;
       }
-      const sesion = await Sesion.abrir(navegador, dispositivo, base, ritmo, ej.bitacora);
+      const sesion = await Sesion.abrir(navegador, dispositivo, base, ritmo, ej.bitacora, ej.recursosFallidos);
       let esShopify = i > 0;
       const h = herramientas(`[${dispositivo}] `);
       try {
@@ -111,9 +123,25 @@ export async function revisarTienda(op: OpcionesRevision): Promise<ResultadoRevi
           carpeta = path.resolve(op.carpetaSalida, nombreCarpeta(base, inicio));
           await mkdir(path.join(carpeta, 'capturas'), { recursive: true });
         }
-        const dir = carpeta!;
         anotar(`[${dispositivo}] Inicio. Pausa mínima entre acciones: ${op.config.ritmo.pausaMinMs} ms. Máximo ${op.config.maxProductos} productos.`);
         if (!(await sesion.vaciarCarrito())) anotar(`[${dispositivo}] Aviso: el carrito no estaba vacío al inicio.`);
+
+        if (ej.controlPositivo) {
+          eleccionControl ??= await elegirProductoControl(sesion, op.config);
+          let res;
+          if (eleccionControl.producto) {
+            const moneda = (await sesion.carrito()).currency || 'MXN';
+            res = await correrControl(sesion, eleccionControl.producto, moneda, guardarCaptura);
+          } else res = { dispositivo, ok: false, motivo: eleccionControl.motivo!, capturas: [], pasos: [] };
+          ej.controlPositivo.push(res);
+          anotar(`[${dispositivo}] Control positivo ${res.ok ? 'OK' : 'FALLÓ'}: ${res.motivo}`);
+          if (!res.ok)
+            incompleta(
+              `Control positivo falló en ${dispositivo}: ${res.motivo} La herramienta no pudo comprar un producto normal, así que en ${dispositivo} "no comprable" no es confiable y no se puede afirmar "0 comprables".`,
+            );
+          if (!(await sesion.vaciarCarrito())) anotar(`[${dispositivo}] Aviso: el carrito no quedó vacío después del control positivo.`);
+          else anotar(`[${dispositivo}] Carrito vaciado después del control positivo.`);
+        }
 
         for (const revision of op.revisiones) {
           if (!preparados.has(revision.id)) {
@@ -125,12 +153,7 @@ export async function revisarTienda(op: OpcionesRevision): Promise<ResultadoRevi
             ...h,
             sesion,
             preparado: preparados.get(revision.id),
-            guardarCaptura: async (buffer, nombre, tipo, disp) => {
-              const limpio = nombre.replace(/[^a-z0-9-]/gi, '_').slice(0, 60);
-              const archivo = path.join('capturas', `${String(++contadorCapturas).padStart(3, '0')}-${limpio}-${disp === 'móvil' ? 'movil' : 'escritorio'}-${tipo}.png`);
-              await writeFile(path.join(dir, archivo), buffer);
-              return archivo;
-            },
+            guardarCaptura,
           });
         }
       } catch (e) {
@@ -176,6 +199,7 @@ export async function revisarTienda(op: OpcionesRevision): Promise<ResultadoRevi
           return id;
         },
       });
+      if (revision.datos) (ej.datos ??= {})[revision.id] = revision.datos(preparados.get(revision.id));
     }
   } finally {
     await navegador.close();
@@ -191,9 +215,18 @@ export function resumenEjecucion(ej: Ejecucion) {
   const abiertos = ej.clasificaciones.filter((c) => c.dispositivos.length > 0);
   const cuenta = (k: string) => ej.clasificaciones.filter((c) => c.clasificacion === k).length;
   const ms = ej.fin ? Date.parse(ej.fin) - Date.parse(ej.inicio) : 0;
+  const comprables = cuenta('comprable');
+  const controlFallido = !!ej.controlPositivo && (ej.controlPositivo.length < ej.dispositivos.length || ej.controlPositivo.some((c) => !c.ok));
   return {
     productosRevisados: abiertos.length,
-    comprables: cuenta('comprable'),
+    comprables,
+    /** Nunca "0" si el control positivo falló: no se puede afirmar que no haya comprables. */
+    comprablesTexto: !ej.revisiones.includes('productos-internos')
+      ? 'no aplica (no se corrió productos-internos)'
+      : comprables === 0 && controlFallido
+        ? 'sin dato (falló el control positivo)'
+        : String(comprables),
+    controlPositivo: !ej.controlPositivo ? 'no se corrió' : ej.controlPositivo.map((c) => `${c.dispositivo}: ${c.ok ? 'OK' : 'falló'}`).join(', ') || 'no se llegó a correr',
     visibles: cuenta('visible pero no comprable'),
     revisarAMano: cuenta('revisar a mano'),
     descartados: cuenta('descartado'),

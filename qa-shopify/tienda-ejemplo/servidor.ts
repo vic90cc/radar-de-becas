@@ -7,7 +7,7 @@ import { createServer, type IncomingMessage } from 'node:http';
 import { randomUUID } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 
-interface Variante { id: number; title: string; price: number; available: boolean }
+interface Variante { id: number; title: string; price: number; available: boolean; compare_at_price?: number }
 interface Producto {
   handle: string;
   title: string;
@@ -26,6 +26,10 @@ interface Producto {
   paginaRota?: boolean;
   /** El botón de agregar está oculto en pantallas chicas. */
   soloEscritorio?: boolean;
+  /** Sello de texto junto al precio (p. ej. "-40%"). */
+  sello?: string;
+  /** Precio que muestra la página si no coincide con el catálogo (centavos). */
+  precioPagina?: number;
 }
 
 /** Precios en centavos, como en Shopify. */
@@ -61,6 +65,12 @@ export const PRODUCTOS: Producto[] = [
   { handle: 'muestra-crema', title: 'Muestra de crema', variants: [{ id: 4001, title: 'Default Title', price: 0, available: false }] },
   // VISIBLE PERO NO COMPRABLE: $0, la tienda rechaza agregarlo.
   { handle: 'tarjeta-cero', title: 'Tarjeta sin valor', rechazarAlAgregar: true, variants: [{ id: 5001, title: 'Default Title', price: 0, available: true }] },
+  // OFERTAS (revisión de promesas). Coincide: 40% y sello "-40%".
+  { handle: 'vestido-oferta', title: 'Vestido de fiesta', sello: '-40%', variants: [{ id: 6001, title: 'Default Title', price: 60000, compare_at_price: 100000, available: true }] },
+  // No coincide: el sello dice 30% y el descuento real es 10%.
+  { handle: 'bolsa-oferta', title: 'Bolsa de piel', sello: 'Ahorra 30%', variants: [{ id: 6101, title: 'Default Title', price: 45000, compare_at_price: 50000, available: true }] },
+  // No coincide: la página muestra otro precio que el catálogo.
+  { handle: 'lentes-oferta', title: 'Lentes de sol', precioPagina: 85000, variants: [{ id: 6201, title: 'Default Title', price: 80000, compare_at_price: 100000, available: true }] },
 ];
 
 /** Handles viejos que la tienda redirige (como hace Shopify al cambiar un handle). */
@@ -82,6 +92,10 @@ export interface OpcionesTienda {
   fallas?: { catalogo?: number; buscador?: number; /** Responde 429 al abrir la página de este producto. */ bloquearProducto?: string };
   /** Agrega N productos extra "Muestra N" de $0 al catálogo. */
   extra?: number;
+  /** /products.json devuelve como máximo N por página aunque se pidan 250 (Shopify a veces da 249 y sigue). */
+  porPagina?: number;
+  /** Tema sin formulario /cart/add: el botón agrega por JavaScript (la herramienta no lo reconoce). */
+  sinFormulario?: boolean;
 }
 
 export interface Solicitud { t: number; metodo: string; ruta: string }
@@ -117,7 +131,7 @@ table{width:100%;border-collapse:collapse}td{padding:8px;border-bottom:1px solid
 </style></head><body><header><a href="/">Tienda Ejemplo</a><form action="/search"><input name="q" placeholder="Buscar" aria-label="Buscar"></form><a href="/cart">Carrito</a></header>${cuerpo}</body></html>`;
 }
 
-function paginaProducto(p: Producto, idVariante?: number) {
+function paginaProducto(p: Producto, idVariante?: number, sinFormulario = false) {
   const v = p.variants.find((x) => x.id === idVariante) ?? p.variants[0];
   const opciones =
     p.variants.length > 1
@@ -125,8 +139,12 @@ function paginaProducto(p: Producto, idVariante?: number) {
       : `<input type="hidden" name="id" value="${v.id}">`;
   return plantilla(
     p.title,
-    `<main><div class="foto"></div><div><h1>${esc(p.title)}</h1>${p.sinPrecio ? '' : `<p class="price">${precio(v.price)}</p>`}
-<form method="post" action="/cart/add">${opciones}<input type="hidden" name="quantity" value="1">
+    `<main><div class="foto"></div><div><h1>${esc(p.title)}</h1>${
+      p.sinPrecio
+        ? ''
+        : `<p class="price"><span class="price-item--sale">${precio(p.precioPagina ?? v.price)}</span>${v.compare_at_price ? ` <s class="price-item--regular">${precio(v.compare_at_price)}</s>` : ''}</p>`
+    }${p.sello ? `<span class="badge">${esc(p.sello)}</span>` : ''}
+<form method="post" action="${sinFormulario ? '/x/agregar' : '/cart/add'}">${opciones}<input type="hidden" name="quantity" value="1">
 <button type="submit" name="add"${p.soloEscritorio ? ' class="solo-escritorio"' : ''}${v.available ? '' : ' disabled'}>${v.available ? 'Agregar al carrito' : 'Agotado'}</button></form>
 <div class="shopify-payment-button"><button class="pago" type="button" onclick="location.href='/checkouts/c/ejemplo'">Comprar ahora</button></div>
 </div></main>`,
@@ -210,7 +228,7 @@ export function iniciarTienda(opciones: OpcionesTienda = {}): Promise<TiendaEjem
     if (u.pathname === '/search' && opciones.fallas?.buscador) return html(plantilla('Error', '<main><h1>Error</h1></main>'), opciones.fallas.buscador);
     if (u.pathname === '/products.json') {
       // Paginado como Shopify: limit (máx. 250) y page.
-      const limite = Math.min(Number(u.searchParams.get('limit') ?? 30), 250);
+      const limite = Math.min(Number(u.searchParams.get('limit') ?? 30), 250, opciones.porPagina ?? 250);
       const pagina = Number(u.searchParams.get('page') ?? 1);
       const visibles = PRODUCTOS_TIENDA.filter((p) => !p.oculto).slice((pagina - 1) * limite, pagina * limite);
       return json({
@@ -219,7 +237,7 @@ export function iniciarTienda(opciones: OpcionesTienda = {}): Promise<TiendaEjem
           title: p.title,
           tags: p.tags ?? [],
           product_type: p.product_type ?? '',
-          variants: p.variants.map((v) => ({ ...v, price: (v.price / 100).toFixed(2) })),
+          variants: p.variants.map((v) => ({ ...v, price: (v.price / 100).toFixed(2), compare_at_price: v.compare_at_price ? (v.compare_at_price / 100).toFixed(2) : null })),
         })),
       });
     }
@@ -232,7 +250,7 @@ export function iniciarTienda(opciones: OpcionesTienda = {}): Promise<TiendaEjem
     if ((m = /^\/products\/([^/]+)$/.exec(u.pathname))) {
       const p = buscar(m[1]);
       if (p?.paginaRota) return html(plantilla('Error', '<main><h1>Error interno</h1></main>'), 500);
-      return p ? html(paginaProducto(p, Number(u.searchParams.get('variant')) || undefined)) : html(plantilla('No encontrado', '<main><h1>404</h1></main>'), 404);
+      return p ? html(paginaProducto(p, Number(u.searchParams.get('variant')) || undefined, opciones.sinFormulario)) : html(plantilla('No encontrado', '<main><h1>404</h1></main>'), 404);
     }
     if (u.pathname === '/search') {
       const q = normalizar(u.searchParams.get('q') ?? '').replace(/s$/, '');
@@ -265,7 +283,12 @@ export function iniciarTienda(opciones: OpcionesTienda = {}): Promise<TiendaEjem
       const filas = c.items.map((i) => `<tr><td>${esc(variante(i.variant_id)!.p.sinNombreEnCarrito ? 'Artículo' : i.product_title)}${i.variant_title ? ` – ${esc(i.variant_title)}` : ''}</td><td>${i.quantity}</td><td>${precio(i.final_line_price)}</td></tr>`).join('');
       return html(plantilla('Carrito', `<main><div><h1>Carrito</h1>${c.item_count ? `<table>${filas}</table><p>Total: ${precio(c.total_price)}</p><form method="post" action="/cart"><button class="pago" name="checkout">Pagar</button></form>` : '<p>Tu carrito está vacío.</p>'}</div></main>`));
     }
-    if (u.pathname === '/') return html(plantilla('Inicio', `<main><div><h1>Productos</h1><ul>${PRODUCTOS_TIENDA.filter((p) => !p.oculto).map((p) => `<li><a href="/products/${p.handle}">${esc(p.title)}</a></li>`).join('')}</ul></div></main>`));
+    if (u.pathname === '/policies/shipping-policy')
+      return html(plantilla('Política de envío', '<main><div><h1>Política de envío</h1><p>Envío gratis en pedidos desde $1,500.00 MXN. Entrega de 3 a 5 días hábiles.</p></div></main>'));
+    if (u.pathname === '/pages/promociones')
+      return html(plantilla('Promociones', '<main><div><h1>Términos de promociones</h1><p>Los descuentos aplican sobre el precio anterior publicado.</p></div></main>'));
+    if (u.pathname === '/')
+      return html(plantilla('Inicio', `<div class="announcement-bar">Envío gratis en compras mayores a $999 | Hasta 70% de descuento</div><main><div><h1>Productos</h1><ul>${PRODUCTOS_TIENDA.filter((p) => !p.oculto).map((p) => `<li><a href="/products/${p.handle}">${esc(p.title)}</a></li>`).join('')}</ul></div></main><footer><a href="/pages/promociones">Promociones</a> · <a href="/policies/shipping-policy">Envíos</a></footer>`));
     return html(plantilla('No encontrado', '<main><h1>404</h1></main>'), 404);
   });
 

@@ -3,6 +3,7 @@ import { dinero } from '../formato.ts';
 import { BloqueoDetectado, type Sesion } from '../sesion.ts';
 import type { Captura, Clasificacion, Dispositivo, Severidad, TipoCaptura } from '../tipos.ts';
 import type { Revision } from './tipos.ts';
+import { capturarCarrito, intentarAgregar } from '../agregar.ts';
 
 /**
  * Revisión 1: productos internos (regalo, bonificación, tester, muestra,
@@ -206,11 +207,14 @@ export const productosInternos: Revision<Preparado> = {
         break;
       }
       const lista = r.datos!.products;
+      // Shopify puede devolver menos de 250 en una página que no es la última
+      // (p. ej. 249 y luego 105): solo una página vacía marca el final.
+      if (lista.length === 0) break;
       for (const p of lista) if (p?.handle && p.variants?.length) evaluar(p, p.handle, 'catálogo (/products.json)');
       enCatalogo += lista.length;
-      if (lista.length < 250) break;
+      h.log(`Catálogo página ${pagina}: ${lista.length} productos.`);
       if (pagina === h.config.paginasCatalogo)
-        h.coberturaIncompleta(`El catálogo tiene más de ${enCatalogo} productos; solo se leyeron ${h.config.paginasCatalogo} página(s) de 250.`);
+        h.coberturaIncompleta(`El catálogo puede tener más de ${enCatalogo} productos: se leyeron ${h.config.paginasCatalogo} página(s) y la última no venía vacía.`);
     }
     h.log(`Catálogo: ${enCatalogo} productos leídos; ${porHandle.size} candidatos.`);
 
@@ -432,56 +436,19 @@ async function probarEnDispositivo(sesion: Sesion, c: Candidato, prep: Preparado
     return fin('revisar a mano', `Falló la captura de la página del producto (${mensaje(e)}).`, { error: true });
   }
 
-  // Intento de agregar al carrito.
-  const boton = sesion.pagina
-    .locator('form[action*="/cart/add"] button[type="submit"], form[action*="/cart/add"] input[type="submit"], form[action*="/cart/add"] button[name="add"]')
-    .filter({ visible: true })
-    .first();
-  let noAgregado: string | undefined;
-  let textoBoton = 'Agregar al carrito';
-  if ((await boton.count()) === 0) {
-    noAgregado = 'no hay botón visible para agregar al carrito';
-    r.pasos.push('Buscar el botón para agregar al carrito: no aparece.');
-  } else {
-    textoBoton = ((await boton.innerText().catch(() => '')) || (await boton.getAttribute('value')) || textoBoton).trim();
-    if (await boton.isDisabled()) {
-      noAgregado = `el botón "${textoBoton}" está deshabilitado`;
-      r.pasos.push(`Ver el botón "${textoBoton}": está deshabilitado.`);
-    } else {
-      await sesion.clic(boton);
-      r.pasos.push(`Pulsar el botón "${textoBoton}".`);
-    }
-  }
-
-  const ids = new Set(c.variantes.map((x) => x.id));
-  const linea = noAgregado ? undefined : (await sesion.carrito()).items.find((i) => ids.has(i.variant_id));
-  if (!noAgregado && !linea) {
-    noAgregado = `al pulsar "${textoBoton}" la tienda no lo agregó al carrito`;
-    r.pasos.push('Revisar el carrito: el producto no está.');
-  }
+  // Intento de agregar al carrito (misma lógica que el control positivo).
+  const intento = await intentarAgregar(sesion, new Set(c.variantes.map((x) => x.id)));
+  r.pasos.push(...intento.pasos);
+  const { linea, noAgregado } = intento;
 
   if (linea) {
     r.agregado = { price: linea.price, final_line_price: linea.final_line_price };
     // Evidencia obligatoria: captura del carrito mostrando el producto.
-    let capturaCarrito: string | undefined;
-    let fallo = '';
-    try {
-      const urlCarrito = (await sesion.ir('/cart')).urlFinal;
-      await sesion.pagina
-        .getByText(c.titulo, { exact: false })
-        .first()
-        .waitFor({ state: 'visible', timeout: 5000 })
-        .catch(() => {
-          throw new Error('el nombre del producto no aparece en la página del carrito');
-        });
-      capturaCarrito = await guardarCaptura(await sesion.captura(), c.handle, 'carrito', d);
-      r.pasos.push(`Abrir el carrito (${urlCarrito}): el producto aparece a ${dinero(linea.price, moneda)}.`);
-    } catch (e) {
-      if (e instanceof BloqueoDetectado) throw e;
-      fallo = mensaje(e);
-    }
-    if (!capturaCarrito)
-      return fin('revisar a mano', `Entró al carrito a ${dinero(linea.price, moneda)} según /cart.js, pero falló la captura del carrito mostrándolo (${fallo}).`, { error: true });
+    const cc = await capturarCarrito(sesion, c.titulo);
+    if (!cc.captura)
+      return fin('revisar a mano', `Entró al carrito a ${dinero(linea.price, moneda)} según /cart.js, pero falló la captura del carrito mostrándolo (${cc.fallo}).`, { error: true });
+    const capturaCarrito = await guardarCaptura(cc.captura, c.handle, 'carrito', d);
+    r.pasos.push(`Abrir el carrito (${cc.urlCarrito}): el producto aparece a ${dinero(linea.price, moneda)}.`);
     r.capturas.push({ tipo: 'carrito', dispositivo: d, descripcion: `Carrito en ${d} con el producto agregado`, archivo: capturaCarrito });
 
     if (soloPalabra)

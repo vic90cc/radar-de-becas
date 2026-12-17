@@ -2,7 +2,7 @@ export type Severidad = 'crítica' | 'alta' | 'media' | 'baja';
 export type EstadoHallazgo = 'por verificar' | 'aprobado' | 'descartado';
 export type Dispositivo = 'móvil' | 'escritorio';
 export type Clasificacion = 'comprable' | 'visible pero no comprable' | 'revisar a mano' | 'descartado';
-export type TipoCaptura = 'producto' | 'carrito';
+export type TipoCaptura = 'producto' | 'carrito' | 'control' | 'inicio' | 'politica';
 
 export interface Captura {
   tipo: TipoCaptura;
@@ -64,6 +64,33 @@ export interface Cobertura {
   problemas: string[];
 }
 
+/** Recurso que la página pidió y no cargó (red, proxy, DNS…). */
+export interface RecursoFallido {
+  host: string;
+  /** Texto de error del navegador, p. ej. net::ERR_TUNNEL_CONNECTION_FAILED. */
+  error: string;
+  veces: number;
+  dispositivos: Dispositivo[];
+  /** script, stylesheet, image, xhr… */
+  tipos: string[];
+  ejemplo: string;
+}
+
+/** Control positivo: un producto normal debe poder agregarse al carrito. */
+export interface ControlPositivo {
+  dispositivo: Dispositivo;
+  ok: boolean;
+  handle?: string;
+  producto?: string;
+  url?: string;
+  urlFinal?: string;
+  /** Qué pasó, en palabras. */
+  motivo: string;
+  precioCarrito?: number;
+  capturas: Captura[];
+  pasos: string[];
+}
+
 export interface Ejecucion {
   version: 3;
   tienda: string;
@@ -82,6 +109,12 @@ export interface Ejecucion {
   errores: string[];
   clasificaciones: RegistroClasificacion[];
   hallazgos: Hallazgo[];
+  /** Resultado del control positivo por dispositivo (ausente si no se corrió). */
+  controlPositivo?: ControlPositivo[];
+  /** Recursos de la página que no cargaron, agrupados por host y error. */
+  recursosFallidos?: RecursoFallido[];
+  /** Datos extra que guarda cada revisión (p. ej. promesas contra precio). */
+  datos?: Record<string, unknown>;
 }
 
 /** Hallazgo tal como lo produce una revisión, antes de recibir id/fecha/estado. */

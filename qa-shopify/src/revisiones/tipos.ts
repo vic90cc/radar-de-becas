@@ -38,4 +38,6 @@ export interface Revision<P = unknown> {
   ejecutar(ctx: ContextoDispositivo<P>): Promise<void>;
   /** Une los resultados de todos los dispositivos y registra hallazgos. Corre aunque haya habido bloqueo. */
   finalizar(ctx: ContextoFinal<P>): Promise<void>;
+  /** Datos completos que se guardan en hallazgos.json (opcional). */
+  datos?(preparado: P): unknown;
 }

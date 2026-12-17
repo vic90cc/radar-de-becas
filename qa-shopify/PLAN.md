@@ -31,7 +31,7 @@ revisar  →  hallazgos "por verificar"  →  verificar / aprobar / descartar  �
 | 2 | `busqueda` | Búsquedas sin resultados o con resultados irrelevantes (por palabras esperadas) | Pendiente de visto bueno |
 | 3 | `variante-sin-opcion` | Productos con variantes que se agregan sin elegir opción | Pendiente de visto bueno |
 | 4 | `precio-carrito` | Diferencia entre el precio mostrado en el producto y el del carrito | Pendiente de visto bueno |
-| 5 | `promesas` | Promesas de envío o descuento (banners, producto) contra políticas y carrito | Pendiente de visto bueno |
+| 5 | `promesas` | Promesas contra precio: banners, sellos, precio anterior/actual y descuento calculado contra catálogo y políticas | **Hecha** (`--revision promesas`) |
 
 ### Revisión 1 en detalle
 
@@ -66,6 +66,31 @@ revisar  →  hallazgos "por verificar"  →  verificar / aprobar / descartar  �
 Cada revisión es un módulo en `src/revisiones/` con la misma interfaz
 (`preparar()` una vez por ejecución y `ejecutar()` por dispositivo), así que agregar las
 demás no cambia el resto de la herramienta.
+
+## Control positivo (antes de cualquier revisión)
+
+En cada dispositivo se agrega al carrito un producto normal y disponible (el de
+`controlPositivo` en la configuración para esa tienda, o el primero del catálogo sin
+palabras clave y con precio mayor al umbral), con la misma lógica de botón que usan las
+revisiones; se confirma con `/cart.js`, se toma captura del carrito y se vacía. Si falla,
+la tienda queda en **cobertura incompleta** y la columna Comprables dice "sin dato (falló
+el control positivo)", nunca "0". `--solo-control` corre solo este paso.
+
+## Revisión `promesas`
+
+Lee el catálogo completo (páginas hasta una vacía), toma los 10 productos en oferta de mayor
+descuento y guarda, en móvil y escritorio: banners de texto del inicio, sellos de texto,
+precio anterior y actual (catálogo y página), descuento calculado, y el texto de la política
+de envío y de las páginas de envío/promociones que enlaza el inicio. Compara: precio de la
+página contra catálogo, % y "ahorra $X" de los sellos contra el descuento calculado, "hasta X%"
+y "X%" de los banners contra los descuentos del catálogo, y "envío gratis desde $X" contra las
+políticas. Lo que no coincide va junto, con capturas, como **revisar a mano** sin severidad.
+Los sellos dentro de imágenes no se leen. Todo lo leído queda en `hallazgos.json` → `datos.promesas`.
+
+## Recursos que no cargan
+
+La bitácora agrupa por host los recursos de la página que fallaron (`recursosFallidos`), por
+ejemplo scripts de terceros que la red o un proxy rechazan.
 
 ## Límites (aplican a todas las revisiones)
 
